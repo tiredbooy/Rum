@@ -44,6 +44,9 @@ export function useDownloads(status?: Parameters<typeof getDownloads>[0]) {
   return useQuery({
     queryKey: downloadKeys.list(status),
     queryFn: () => getDownloads(status),
+    refetchInterval: 5000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -330,7 +333,9 @@ export function useRefreshDownloadUrl() {
       restart?: boolean;
     }) => refreshDownloadUrl(id, url, restart),
     onSuccess: (res) => {
-      toast.success(res.restarted ? "Restarted from zero" : "Resumed with new link");
+      toast.success(
+        res.restarted ? "Restarted from zero" : "Resumed with new link",
+      );
       queryClient.invalidateQueries({ queryKey: downloadKeys.all });
     },
   });
@@ -352,8 +357,13 @@ export function useSetDownloadMirrors() {
 export function useSetDownloadPriority() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, priority }: { id: string; priority: DownloadPriority }) =>
-      setDownloadPriority(id, priority),
+    mutationFn: ({
+      id,
+      priority,
+    }: {
+      id: string;
+      priority: DownloadPriority;
+    }) => setDownloadPriority(id, priority),
     onMutate: ({ id, priority }) => {
       const prev = queryClient.getQueryData<Download>(downloadKeys.detail(id));
       patchDownloadInCaches(queryClient, id, { priority });
@@ -441,12 +451,15 @@ export function useRetryFailedDownloads() {
   return useMutation({
     mutationFn: () => retryFailedDownloads(),
     onSuccess: (r) => {
-      const skipped = r.skipped_disk_full + r.skipped_blocked + r.skipped_expired;
+      const skipped =
+        r.skipped_disk_full + r.skipped_blocked + r.skipped_expired;
       if (r.retried === 0 && skipped > 0) {
         toast.info(`${skipped} can't retry yet`);
       } else {
         toast.success(
-          skipped > 0 ? `Retrying ${r.retried}, ${skipped} skipped` : `Retrying ${r.retried}`,
+          skipped > 0
+            ? `Retrying ${r.retried}, ${skipped} skipped`
+            : `Retrying ${r.retried}`,
         );
       }
       queryClient.invalidateQueries({ queryKey: downloadKeys.all });
@@ -471,7 +484,8 @@ export function useVerifyChecksum() {
   return useMutation({
     mutationFn: (id: string) => verifyChecksum(id),
     onSuccess: (res) => {
-      if (res.status === "unavailable") toast.info("No checksum found for this file");
+      if (res.status === "unavailable")
+        toast.info("No checksum found for this file");
       else if (res.status === "verified") toast.success("Checksum matches");
       else toast.error("File is damaged");
       queryClient.invalidateQueries({ queryKey: downloadKeys.all });
