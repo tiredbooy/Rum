@@ -61,6 +61,10 @@ func CreateDownload(c *gin.Context) {
 
 	if req.AutoStart {
 		for _, job := range jobs {
+			// Preflight already marked this job: the folder cannot hold the file.
+			if job.GetStatus() == download.StatusError {
+				continue
+			}
 			// A night-queue job outside its window waits for the night plan.
 			if GlobalManager.NightHolds(job, time.Now()) {
 				continue

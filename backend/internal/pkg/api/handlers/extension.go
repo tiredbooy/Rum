@@ -70,7 +70,7 @@ func ExtAdd(c *gin.Context) {
 		return
 	}
 	job := jobs[0]
-	if req.StartNow() && !download.ShouldDeferAutoStart(job) {
+	if req.StartNow() && job.GetStatus() != download.StatusError && !download.ShouldDeferAutoStart(job) {
 		go GlobalManager.StartJob(context.Background(), job.ID)
 	}
 	c.JSON(http.StatusCreated, gin.H{"id": job.ID, "status": string(job.Status)})

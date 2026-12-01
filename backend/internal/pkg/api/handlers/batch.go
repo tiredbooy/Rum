@@ -105,6 +105,9 @@ func CreateBatch(c *gin.Context) {
 		}
 		if req.Options != nil && req.Options.AutoStart {
 			for _, job := range jobs {
+				if job.GetStatus() == download.StatusError {
+					continue
+				}
 				if GlobalManager.NightHolds(job, time.Now()) {
 					continue // night job outside its window: the night plan starts it
 				}
