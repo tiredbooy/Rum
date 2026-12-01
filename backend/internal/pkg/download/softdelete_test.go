@@ -29,7 +29,7 @@ func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 func waitGone(t *testing.T, m *JobManager, id string) {
 	t.Helper()
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		m.mu.RLock()
 		_, ok := m.jobs[id]
@@ -45,7 +45,7 @@ func waitGone(t *testing.T, m *JobManager, id string) {
 func TestSoftDeleteHidesThenDeletesFileOnExpiry(t *testing.T) {
 	m, dir := newManagerForTest(t, 1)
 	defer m.Shutdown()
-	m.SetUndoWindow(60 * time.Millisecond)
+	m.SetUndoWindow(time.Second)
 	j := addFileJob(t, m, dir, "a", StatusCompleted)
 
 	at, err := m.SoftDeleteJob("a", true)

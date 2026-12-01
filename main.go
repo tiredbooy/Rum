@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/tiredbooy/Rum/backend/cmd/server"
-	"github.com/tiredbooy/Rum/backend/internal/pkg/api/handlers"
 	"github.com/wailsapp/wails/v2/pkg/application"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
@@ -50,7 +49,7 @@ func rollbackWrongVersion() {
 		return
 	}
 	want := strings.TrimSpace(string(b))
-	if want == "" || want == handlers.AppVersion {
+	if want == "" || want == server.RunningVersion() {
 		return
 	}
 	prev := app + ".old"
