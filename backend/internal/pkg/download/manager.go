@@ -370,6 +370,9 @@ type JobCreateOptions struct {
 	DestPath     string // directory; relative paths resolve under the download folder
 	// Mirrors are extra URLs for the same file (single-URL creates only).
 	Mirrors []string
+	// AuthUser and AuthPass are sent as Basic and are not stored on disk.
+	AuthUser string
+	AuthPass string
 }
 
 // CreateJobsFromURLsWithOptions creates jobs for the given URLs (same dedupe /
@@ -430,12 +433,29 @@ func (m *JobManager) CreateJobsFromURLsWithOptions(urls []string, opts JobCreate
 		if len(opts.Mirrors) > 0 {
 			job.SetMirrors(opts.Mirrors)
 		}
+		if opts.AuthUser != "" {
+			job.SetAuth(opts.AuthUser, opts.AuthPass)
+		}
 	}
 
 	m.mu.Lock()
 	m.saveToDiskLocked()
 	m.mu.Unlock()
 	return jobs, nil
+}
+
+func (m *JobManager) finishedSame(name string, size int64) bool {
+	if name == "" || size <= 0 {
+		return false
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	for _, j := range m.jobs {
+		if j.GetStatus() == StatusCompleted && j.GetFileName() == name && j.GetTotalSize() == size {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *JobManager) CreateJobsFromURLs(urls []string) ([]*Job, error) {
@@ -593,6 +613,10 @@ func (m *JobManager) createJobs(urls []string, opts JobCreateOptions) ([]*Job, e
 				job.OutputPath = dest
 				job.Status = StatusError
 				job.Error = perr
+			} else if m.finishedSame(job.FileName, totalSize) {
+				job.OutputPath = dest
+				job.Status = StatusError
+				job.Error = fmt.Errorf("same file already finished")
 			}
 		}
 

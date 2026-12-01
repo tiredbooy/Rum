@@ -6,7 +6,12 @@ import (
 	"log"
 	"runtime/debug"
 
+	"os"
+	"os/exec"
+	"strings"
+
 	"github.com/tiredbooy/Rum/backend/cmd/server"
+	"github.com/tiredbooy/Rum/backend/internal/pkg/api/handlers"
 	"github.com/wailsapp/wails/v2/pkg/application"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
@@ -30,10 +35,39 @@ var DefaultConfirmConfig = ConfirmDialogConfig{
 //go:embed all:frontend/dist
 var assets embed.FS
 
+// rollbackWrongVersion starts the previous AppImage when this build is not the
+// version the updater just installed.
+func rollbackWrongVersion() {
+	if os.Getenv("RUM_SKIP_ROLLBACK") == "1" {
+		return
+	}
+	app := os.Getenv("APPIMAGE")
+	if app == "" {
+		return
+	}
+	b, err := os.ReadFile(app + ".expected")
+	if err != nil {
+		return
+	}
+	want := strings.TrimSpace(string(b))
+	if want == "" || want == handlers.AppVersion {
+		return
+	}
+	prev := app + ".old"
+	if _, err := os.Stat(prev); err != nil {
+		return
+	}
+	cmd := exec.Command(prev)
+	cmd.Env = append(os.Environ(), "RUM_SKIP_ROLLBACK=1")
+	_ = cmd.Start()
+	os.Exit(0)
+}
+
 var wailsApp *application.Application
 var isQuitting bool // guard to prevent recursion
 
 func main() {
+	rollbackWrongVersion()
 	debug.SetGCPercent(50) // collect more often; trade a little CPU for lower RSS
 
 	// Send logs to a rotating file under the user config dir (in addition to

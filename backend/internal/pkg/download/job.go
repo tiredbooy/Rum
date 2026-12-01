@@ -63,6 +63,9 @@ type Job struct {
 	// redirects by RedirectPolicy.
 	Cookie     string `json:"cookie,omitempty"`
 	SpeedLimit int    `json:"speed_limit,omitempty"` // KB/s for this job only
+	// Auth is sent as Basic and is not written to jobs.json.
+	AuthUser   string `json:"-"`
+	AuthPass   string `json:"-"`
 	MaxRetries int    `json:"max_retries,omitempty"`
 	DestPath   string `json:"dest_path,omitempty"`
 
@@ -197,9 +200,19 @@ func (j *Job) GetReferer() string   { j.Mu.RLock(); defer j.Mu.RUnlock(); return
 func (j *Job) GetUserAgent() string { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.UserAgent }
 func (j *Job) GetCookie() string    { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.Cookie }
 func (j *Job) GetSpeedLimit() int   { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.SpeedLimit }
-func (j *Job) SetSpeedLimit(v int)   { j.Mu.Lock(); defer j.Mu.Unlock(); j.SpeedLimit = v }
-func (j *Job) GetMaxRetries() int   { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.MaxRetries }
-func (j *Job) GetDestPath() string  { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.DestPath }
+func (j *Job) SetSpeedLimit(v int)  { j.Mu.Lock(); defer j.Mu.Unlock(); j.SpeedLimit = v }
+func (j *Job) SetAuth(user, pass string) {
+	j.Mu.Lock()
+	j.AuthUser, j.AuthPass = user, pass
+	j.Mu.Unlock()
+}
+func (j *Job) GetAuth() (string, string) {
+	j.Mu.RLock()
+	defer j.Mu.RUnlock()
+	return j.AuthUser, j.AuthPass
+}
+func (j *Job) GetMaxRetries() int  { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.MaxRetries }
+func (j *Job) GetDestPath() string { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.DestPath }
 
 func (j *Job) GetIntegrityHash() string { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.IntegrityHash }
 
@@ -317,12 +330,12 @@ type jobJSON struct {
 	NightPaused        bool          `json:"night_paused,omitempty"`
 	// Disk-full details, so a job waiting for space still shows the numbers (and
 	// is recognised by the disk watcher) after a restart.
-	NeededBytes int64  `json:"needed_bytes,omitempty"`
-	FreeBytes   int64  `json:"free_bytes,omitempty"`
-	DiskPath    string `json:"disk_path,omitempty"`
-	FinalHost   string `json:"final_host,omitempty"`
-	Mirrors           []string      `json:"mirrors,omitempty"`
-	ActiveMirror      string        `json:"active_mirror,omitempty"`
+	NeededBytes  int64    `json:"needed_bytes,omitempty"`
+	FreeBytes    int64    `json:"free_bytes,omitempty"`
+	DiskPath     string   `json:"disk_path,omitempty"`
+	FinalHost    string   `json:"final_host,omitempty"`
+	Mirrors      []string `json:"mirrors,omitempty"`
+	ActiveMirror string   `json:"active_mirror,omitempty"`
 
 	PendingDeleteAt     time.Time `json:"pending_delete_at,omitzero"`
 	PendingDeleteFile   bool      `json:"pending_delete_file,omitempty"`

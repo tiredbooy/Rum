@@ -53,6 +53,8 @@ func CreateDownload(c *gin.Context) {
 		DestPath:     req.DestPath,
 		NightQueue:   req.NightQueue,
 		Mirrors:      req.Mirrors,
+		AuthUser:     req.AuthUser,
+		AuthPass:     req.AuthPass,
 	})
 	if err != nil {
 		writeServiceError(c, err)

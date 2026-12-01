@@ -57,6 +57,8 @@ export default function DownloadDialog() {
       updateDraft({
         dest_path: draft.dest_path?.trim() ? draft.dest_path : rule.folder || draft.dest_path,
         night_queue: rule.night || draft.night_queue,
+        auth_user: rule.user || undefined,
+        auth_pass: rule.password || undefined,
       });
     }
     setReview(true);
@@ -110,6 +112,9 @@ export default function DownloadDialog() {
             <p className="text-sm text-muted-foreground">{urls.length} links</p>
           )}
           <p className="text-sm text-muted-foreground">Size when the server answers</p>
+          {(existing ?? []).some(
+            (j) => j.status === "completed" && j.filename && j.filename === place.name,
+          ) && <p className="text-sm">A finished file has this name.</p>}
           {duplicate && (
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm">Already in your list.</p>

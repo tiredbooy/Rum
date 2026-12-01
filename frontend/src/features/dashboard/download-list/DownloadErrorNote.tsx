@@ -14,7 +14,12 @@ interface DownloadErrorNoteProps {
 /** One sentence and one action on a failed row. */
 export function DownloadErrorNote({ code, error, onRetry, onFix }: DownloadErrorNoteProps) {
   const { message } = describeDownloadError(code);
-  const text = onFix ? "A segment failed." : message;
+  const raw = error.trim();
+  const text = onFix
+    ? "A segment failed."
+    : !code || code === "unknown"
+      ? raw || message
+      : message;
 
   return (
     <div className="flex flex-wrap items-center gap-2">

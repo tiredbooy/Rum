@@ -32,6 +32,9 @@ type CreateDownloadRequest struct {
 	// Mirrors are extra links to the same file, used if the main link fails.
 	// Only valid with a single URL; at most download.MaxMirrors.
 	Mirrors []string `json:"mirrors,omitempty"`
+	// AuthUser and AuthPass are sent as Basic. They are not written into the URL.
+	AuthUser string `json:"auth_user,omitempty"`
+	AuthPass string `json:"auth_pass,omitempty"`
 }
 
 // Validate performs field-level validation at the edge, before anything reaches

@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 )
@@ -85,7 +86,28 @@ func applyAppImage(src string) (bool, error) {
 	if err := os.Chmod(dst, 0o755); err != nil {
 		return false, fmt.Errorf("%w: %v", ErrApply, err)
 	}
+	if ver := versionInName(filepath.Base(src)); ver != "" {
+		_ = os.WriteFile(dst+".expected", []byte(ver+"\n"), 0o644)
+	}
 	return true, startWatched(dst, dst+".old")
+}
+
+func versionInName(name string) string {
+	// Rum-1.2.3-x86_64.AppImage
+	parts := strings.Split(name, "-")
+	if len(parts) < 2 {
+		return ""
+	}
+	ver := parts[1]
+	for _, c := range ver {
+		if (c < '0' || c > '9') && c != '.' {
+			return ""
+		}
+	}
+	if !strings.Contains(ver, ".") {
+		return ""
+	}
+	return ver
 }
 
 // startWatched launches next. If it dies within a few seconds and previous

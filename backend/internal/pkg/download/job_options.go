@@ -1,6 +1,7 @@
 package download
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -88,7 +89,21 @@ func (m *JobManager) applyJobOptions(opt *Options, job *Job) {
 	if d := job.GetDestPath(); d != "" {
 		opt.Out = d
 	}
-	opt.Downloader = jobDownloader(opt, job)
+	opt.Downloader = withBasic(jobDownloader(opt, job), job)
+}
+
+func withBasic(d *Downloader, job *Job) *Downloader {
+	user, pass := job.GetAuth()
+	if d == nil || user == "" {
+		return d
+	}
+	cp := *d
+	cp.Headers = make(map[string]string, len(d.Headers)+1)
+	for k, v := range d.Headers {
+		cp.Headers[k] = v
+	}
+	cp.Headers["Authorization"] = "Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+pass))
+	return &cp
 }
 
 // jobDownloader returns the Downloader to use for job: the shared one when the

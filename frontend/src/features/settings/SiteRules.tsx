@@ -12,6 +12,8 @@ export function SiteRules() {
   const [host, setHost] = useState("");
   const [folder, setFolder] = useState("");
   const [night, setNight] = useState(false);
+  const [user, setUser] = useState("");
+  const [password, setPassword] = useState("");
 
   const write = (next: SiteRule[]) => {
     setRules(next);
@@ -34,6 +36,16 @@ export function SiteRules() {
             <Input id="site-folder" value={folder} onChange={(e) => setFolder(e.target.value)} className="text-base" />
           </div>
         </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label htmlFor="site-user">User</Label>
+            <Input id="site-user" value={user} onChange={(e) => setUser(e.target.value)} className="text-base" autoComplete="off" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="site-pass">Password</Label>
+            <Input id="site-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="text-base" autoComplete="off" />
+          </div>
+        </div>
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor="site-night">Night only</Label>
           <Switch id="site-night" checked={night} onCheckedChange={setNight} />
@@ -44,11 +56,19 @@ export function SiteRules() {
           disabled={!host.trim()}
           onClick={() => {
             const next = rules.filter((r) => r.host.toLowerCase() !== host.trim().toLowerCase());
-            next.push({ host: host.trim().toLowerCase(), folder: folder.trim(), night });
+            next.push({
+              host: host.trim().toLowerCase(),
+              folder: folder.trim(),
+              night,
+              user: user.trim(),
+              password,
+            });
             write(next);
             setHost("");
             setFolder("");
             setNight(false);
+            setUser("");
+            setPassword("");
           }}
         >
           Save site

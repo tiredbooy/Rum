@@ -65,6 +65,9 @@ export function BrowserExtensionSettings() {
         ) : (
           <>
             <div className="space-y-1.5">
+              <p className="text-sm text-muted-foreground">
+                On your phone open http://this-computer:8787/status?token= and paste the token.
+              </p>
               <Label htmlFor="extension-token">Pairing token</Label>
               <div className="flex gap-2">
                 <Input

@@ -35,7 +35,7 @@ describe("DownloadErrorNote", () => {
     expect(html).not.toMatch(/internet/i);
   });
 
-  it("uses the unknown message when the code is missing", () => {
-    expect(render({ error: "boom" })).toContain("Download failed.");
+  it("shows the raw error when the code is missing", () => {
+    expect(render({ error: "boom" })).toContain("boom");
   });
 });

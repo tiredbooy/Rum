@@ -129,7 +129,17 @@ var (
 // not yet accepting connections when Listen returns — call Serve (typically in a
 // goroutine) to start handling requests. This split lets the desktop layer learn
 // the real port (via APIBase) before any frontend code runs.
+var instanceLock *os.File
+
 func Listen() (baseURL string, err error) {
+	// One process owns jobs.json. A second launch stops here.
+	if instanceLock == nil {
+		lock, err := filesystem.LockInstance(DataDir())
+		if err != nil {
+			return "", err
+		}
+		instanceLock = lock
+	}
 	// Drop temp files left by a write that was killed mid-way (see AtomicWriteFile).
 	filesystem.CleanStaleTempFiles(DataDir(), staleTempAge)
 
@@ -350,6 +360,7 @@ func Serve() {
 	// backend/internal — the manager is only reachable from inside cmd/server.
 	if mgr != nil {
 		download.StartMemoryController(rootCtx, mgr.ActiveCount, 30*time.Second)
+		startPhoneStatus(rootCtx, mgr)
 		download.StartLinkWatch(rootCtx, filepath.Join(filesystem.DataDir(), "watch"), func(urls []string) error {
 			jobs, err := mgr.CreateJobsFromURLs(urls)
 			for _, job := range jobs {

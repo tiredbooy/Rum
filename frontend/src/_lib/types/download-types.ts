@@ -101,6 +101,9 @@ export interface DownloadReq {
   night_queue?: boolean;
   /** Extra links for the same file (single URL only, at most 5). */
   mirrors?: string[];
+  /** Sent as Basic. Not placed in the URL. */
+  auth_user?: string;
+  auth_pass?: string;
 }
 
 /** Options accepted by the batch endpoint (POST /downloads/batch). */

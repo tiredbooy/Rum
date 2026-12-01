@@ -2,6 +2,8 @@ export interface SiteRule {
   host: string;
   folder: string;
   night: boolean;
+  user?: string;
+  password?: string;
 }
 
 const KEY = "rum.siteRules";
