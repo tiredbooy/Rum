@@ -30,6 +30,20 @@ func newDetached(name string, args ...string) *exec.Cmd {
 	return cmd
 }
 
+func shellQuote(path string) string {
+	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
+}
+
+func startWindowsSetup(path string) error {
+	programFiles := os.Getenv("ProgramFiles")
+	if programFiles == "" {
+		programFiles = `C:\Program Files`
+	}
+	installed := programFiles + `\tiredbooy\Rum\Rum.exe`
+	script := "start /wait \"\" \"" + path + "\" /S & start \"\" \"" + installed + "\""
+	return start("cmd", "/C", script)
+}
+
 func lowerPath(path string) string {
 	return strings.ToLower(path)
 }
@@ -43,13 +57,13 @@ func Apply(path string) (restart bool, err error) {
 	n := lowerPath(path)
 	switch {
 	case runtime.GOOS == "windows" && strings.HasSuffix(n, ".exe"):
-		return true, start(path)
+		return true, startWindowsSetup(path)
 	case runtime.GOOS == "windows" && strings.HasSuffix(n, ".msi"):
 		return true, start("msiexec", "/i", path)
 	case strings.HasSuffix(n, ".appimage"):
 		return applyAppImage(path)
 	case strings.HasSuffix(n, ".deb"):
-		return true, start("xdg-open", path)
+		return true, start("pkexec", "sh", "-c", "dpkg -i "+shellQuote(path)+" && /usr/bin/Rum")
 	case strings.HasSuffix(n, ".dmg"), strings.HasSuffix(n, ".pkg"):
 		return false, start("open", path)
 	default:
