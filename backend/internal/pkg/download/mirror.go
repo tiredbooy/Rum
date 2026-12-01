@@ -180,17 +180,32 @@ func sameAuthority(a, b string) bool {
 	return err1 == nil && err2 == nil && strings.EqualFold(ua.Host, ub.Host)
 }
 
-// run calls fn with the current URL; when it fails with an error a mirror can
-// fix, it moves to the next verified mirror and calls fn again. fn must resume
-// from what is already on disk.
+// run calls fn with one URL. A failure a mirror can fix moves only this caller
+// to the next verified mirror; other segments keep the host that is still
+// sending. fn must resume from what is already on disk.
 func (ms *mirrorSet) run(ctx context.Context, opt Options, fn func(ctx context.Context, u string, o Options) error) error {
+	idx := 0
 	for {
-		cur := ms.current()
+		cur := ms.urlAt(idx)
 		err := fn(ctx, cur, ms.optFor(opt, cur))
-		if err == nil || !ms.failover(ctx, opt, cur, err) {
+		if err == nil || !mirrorFailoverEligible(err) {
 			return err
 		}
+		next, ok := ms.pickNext(ctx, opt, cur)
+		if !ok {
+			return err
+		}
+		idx = next
 	}
+}
+
+func (ms *mirrorSet) urlAt(i int) string {
+	ms.mu.Lock()
+	defer ms.mu.Unlock()
+	if i < 0 || i >= len(ms.urls) {
+		return ms.urls[0]
+	}
+	return ms.urls[i]
 }
 
 // mirrorFailoverEligible: the failure is about the link or the route to it, so
@@ -208,19 +223,15 @@ func mirrorFailoverEligible(err error) bool {
 	return false
 }
 
-// failover switches away from the failed URL to the first mirror that passes
-// verification. It reports whether fn should be run again. Concurrent segment
-// workers share one decision: whoever fails first verifies, the rest just
-// follow the new current URL.
-func (ms *mirrorSet) failover(ctx context.Context, opt Options, failed string, cause error) bool {
-	if len(ms.urls) < 2 || ctx.Err() != nil || !mirrorFailoverEligible(cause) {
-		return false
+// pickNext marks failed dead and returns the index of the next mirror that
+// passes verification. Other callers are not moved off a URL that is still
+// working.
+func (ms *mirrorSet) pickNext(ctx context.Context, opt Options, failed string) (int, bool) {
+	if len(ms.urls) < 2 || ctx.Err() != nil {
+		return 0, false
 	}
 	ms.mu.Lock()
 	defer ms.mu.Unlock()
-	if ms.urls[ms.cur] != failed {
-		return !ms.dead[ms.urls[ms.cur]]
-	}
 	ms.dead[failed] = true
 	for i, cand := range ms.urls {
 		if ms.dead[cand] {
@@ -231,7 +242,6 @@ func (ms *mirrorSet) failover(ctx context.Context, opt Options, failed string, c
 			ms.dead[cand] = true
 			continue
 		}
-		ms.cur = i
 		host := ""
 		if i != 0 {
 			if u, err := url.Parse(cand); err == nil {
@@ -240,9 +250,9 @@ func (ms *mirrorSet) failover(ctx context.Context, opt Options, failed string, c
 		}
 		ms.job.SetActiveMirror(host)
 		DebugLog("failover to mirror " + RedactURL(cand))
-		return true
+		return i, true
 	}
-	return false
+	return 0, false
 }
 
 // verify proves cand serves the same file as the bytes already on disk: same

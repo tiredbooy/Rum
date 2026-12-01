@@ -2,6 +2,7 @@ package download
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -285,6 +286,9 @@ func DownloadSingleFile(ctx context.Context, opt Options, job *Job, progressFn P
 	cfg := newRetryConfig(opt)
 	cfg.job = job
 	cfg.progress = job.GetDownloaded
+	if len(job.GetMirrors()) > 0 {
+		cfg.giveUp = func(err error) bool { return errors.Is(err, errStalled) }
+	}
 	// When the link itself fails and the job has mirrors, ms moves to a verified
 	// one and the attempt resumes from the bytes on disk.
 	ms := newMirrorSet(job, url, fullPath, fileRegions(fullPath), nil)

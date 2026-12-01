@@ -192,6 +192,9 @@ type retryConfig struct {
 	// that moved it forward before failing resets the retry budget: a download
 	// crawling over a bad link is not the same as one that is stuck.
 	progress func() int64
+	// giveUp, when set, ends the loop on the first matching error so a caller
+	// can switch mirrors instead of retrying the same host.
+	giveUp func(error) bool
 }
 
 // newRetryConfig builds a retry config from opt. opt.MaxRetries bounds the retry
@@ -239,6 +242,9 @@ func retryWithBackoff(ctx context.Context, cfg retryConfig, fn func(ctx context.
 				cfg.job.ClearStalled()
 			}
 			return nil
+		}
+		if cfg.giveUp != nil && cfg.giveUp(lastErr) {
+			return lastErr
 		}
 		if cfg.progress != nil {
 			if cur := cfg.progress(); cur > lastProgress {

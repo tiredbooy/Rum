@@ -511,6 +511,9 @@ func runSegmentedPass(ctx context.Context, opt Options, job *Job, progressFn Pro
 		g.Go(func() error {
 			segCfg := cfg
 			segCfg.progress = segDone[idx].Load
+			if len(job.GetMirrors()) > 0 {
+				segCfg.giveUp = func(err error) bool { return errors.Is(err, errStalled) }
+			}
 			return ms.run(gctx, opt, func(ctx context.Context, cur string, o Options) error {
 				// If-Range carries the primary's validator; another server may
 				// legitimately differ, so the check is skipped for mirrors.
