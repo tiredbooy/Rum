@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type AddTab = "single" | "bulk" | "url" | "batch" | "video";
+export type AddTab = "single" | "bulk" | "url" | "batch" | "video" | "ssh";
 
 interface AddDialogState {
   open: boolean;

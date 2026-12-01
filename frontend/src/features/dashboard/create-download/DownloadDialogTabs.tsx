@@ -1,12 +1,13 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { Download, FileText, Layers, Link, Video } from "lucide-react";
+import { Download, FileText, Layers, Link, Server, Video } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SingleDownloadForm } from "./SingleDownloadForm";
 import { BulkDownloadForm } from "./BulkDownloadForm";
 import { LoadFromUrlForm } from "./LoadFromUrlForm";
 import { BatchDownloadForm } from "./BatchDownloadForm";
 import { VideoDownloadForm } from "./VideoDownloadForm";
+import { SshDownloadForm } from "./SshDownloadForm";
 import { useAddDialogStore, type AddTab } from "@/stores/add-dialog-store";
 
 export function DownloadTabs() {
@@ -18,7 +19,7 @@ export function DownloadTabs() {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className="grid w-full grid-cols-5 bg-muted rounded-md">
+      <TabsList className="grid w-full grid-cols-3 bg-muted rounded-md sm:grid-cols-6">
         <TabsTrigger
           value="single"
           className={cn(
@@ -74,6 +75,17 @@ export function DownloadTabs() {
           <Video className="h-4 w-4" />
           <span className="hidden sm:inline">Video</span>
         </TabsTrigger>
+        <TabsTrigger
+          value="ssh"
+          className={cn(
+            "flex items-center gap-2",
+            "data-[state=active]:bg-background data-[state=active]:text-foreground",
+            "text-muted-foreground",
+          )}
+        >
+          <Server className="h-4 w-4" />
+          <span className="hidden sm:inline">SSH</span>
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="single" className="mt-4">
@@ -93,6 +105,9 @@ export function DownloadTabs() {
       </TabsContent>
       <TabsContent value="video" className="mt-4">
         <VideoDownloadForm />
+      </TabsContent>
+      <TabsContent value="ssh" className="mt-4">
+        <SshDownloadForm />
       </TabsContent>
     </Tabs>
   );

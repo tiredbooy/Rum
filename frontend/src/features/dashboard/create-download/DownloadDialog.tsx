@@ -29,7 +29,9 @@ export default function DownloadDialog() {
   const setQuery = useListView((s) => s.setQuery);
   const [review, setReview] = useState(false);
   // The Video tab has its own Download button.
-  const isVideo = useAddDialogStore((s) => s.currentTab === "video");
+  const currentTab = useAddDialogStore((s) => s.currentTab);
+  const isVideo = currentTab === "video";
+  const isSsh = currentTab === "ssh";
 
   const urls = (draft.urls ?? []).map((u) => u.trim()).filter(Boolean);
   const duplicate = findDuplicate(urls, existing ?? []);
@@ -79,7 +81,7 @@ export default function DownloadDialog() {
               <Button variant="outline" onClick={close}>
                 Cancel
               </Button>
-              {!isVideo && (
+              {!isVideo && !isSsh && (
                 <Button onClick={() => urls.length && setReview(true)} disabled={!urls.length}>
                   Review
                 </Button>

@@ -65,6 +65,7 @@ func SetupRouter(r *gin.Engine) {
 		v1.PUT("/settings/categories", handlers.PutCategories)
 
 		v1.POST("/downloads/batch", handlers.CreateBatch)
+		v1.POST("/downloads/scp", handlers.CopyScp)
 
 		// Video pages via yt-dlp.
 		v1.GET("/ytdlp", handlers.GetYtdlpStatus)
