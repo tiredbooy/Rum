@@ -53,7 +53,7 @@ export function SpeedSparkline({
         preserveAspectRatio="none"
         className="text-cyan-400 shrink-0"
         role="img"
-        aria-label="Recent speed trend"
+        aria-label="Speed for the last minute"
       >
         {!flat && <path d={areaPath} fill="currentColor" opacity={0.12} />}
         <path

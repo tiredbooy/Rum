@@ -233,8 +233,11 @@ function DownloadCardImpl({
             <div className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
               <span>{hasKnownSize ? `${safeProgress.toFixed(1)}%` : "—"}</span>
               <div className="flex items-center gap-2">
-                {status === "running" && speedSamples.length > 1 && (
-                  <SpeedSparkline samples={speedSamples} />
+                {status === "running" && (
+                  <span className="inline-flex items-center gap-1">
+                    <SpeedSparkline samples={speedSamples} />
+                    <span>1 min</span>
+                  </span>
                 )}
                 <span>
                   {speed != null ? formatSpeed(speed) : "—"} ·{" "}
