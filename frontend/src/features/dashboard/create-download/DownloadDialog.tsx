@@ -11,6 +11,10 @@ import { withCleanMirrors } from "@/_lib/mirrors";
 import { plannedPlace } from "@/_lib/planned-place";
 import { useCategories } from "@/_lib/services/queries/categories.queries";
 import { useSettings } from "@/_lib/services/queries/settings.queries";
+import { useDownloads } from "@/_lib/services/queries/download.queries";
+import { findDuplicate } from "@/_lib/duplicate-link";
+import { openDownload } from "@/_lib/open-download";
+import { useListView } from "@/features/dashboard/list-view/useListView";
 
 export default function DownloadDialog() {
   const open = useAddDialogStore((s) => s.open);
@@ -21,11 +25,14 @@ export default function DownloadDialog() {
   const saveDownloads = useCreateDownloads();
   const { data: categories } = useCategories();
   const { data: settings } = useSettings();
+  const { data: existing } = useDownloads("all");
+  const setQuery = useListView((s) => s.setQuery);
   const [review, setReview] = useState(false);
   // The Video tab has its own Download button.
   const isVideo = useAddDialogStore((s) => s.currentTab === "video");
 
   const urls = (draft.urls ?? []).map((u) => u.trim()).filter(Boolean);
+  const duplicate = findDuplicate(urls, existing ?? []);
   const place = plannedPlace({
     url: urls[0] ?? "",
     filename: draft.filename,
@@ -64,7 +71,7 @@ export default function DownloadDialog() {
                 Back
               </Button>
               <Button onClick={start} disabled={!urls.length || saveDownloads.isPending}>
-                Start
+                {duplicate ? "Download anyway" : "Start"}
               </Button>
             </>
           ) : (
@@ -89,6 +96,23 @@ export default function DownloadDialog() {
             <p className="text-sm text-muted-foreground">{urls.length} links</p>
           )}
           <p className="text-sm text-muted-foreground">Size when the server answers</p>
+          {duplicate && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm">Already in your list.</p>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => {
+                  if (duplicate.status === "completed") void openDownload(duplicate.id);
+                  setQuery(duplicate.filename || duplicate.url);
+                  close();
+                }}
+              >
+                {duplicate.status === "completed" ? "Open file" : "Show"}
+              </Button>
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="review-folder">Folder</Label>
             <Input
