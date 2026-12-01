@@ -10,6 +10,8 @@ interface ListViewStore extends ListView {
   setQuery: (query: string) => void;
   setTab: (tab: ListView["tab"]) => void;
   setSort: (sort: ListView["sort"]) => void;
+  /** Show only unfinished night-queue jobs. Not saved across restarts. */
+  setNight: (night: boolean) => void;
   /** Clears the search and goes back to the All tab (sort is kept). */
   clearFilters: () => void;
 }
@@ -25,8 +27,15 @@ export const useListView = create<ListViewStore>((set, get) => {
   return {
     ...loadView(),
     setQuery: (query) => update({ query }),
-    setTab: (tab) => update({ tab }),
+    setTab: (tab) => {
+      set({ night: false });
+      update({ tab });
+    },
     setSort: (sort) => update({ sort }),
-    clearFilters: () => update({ query: DEFAULT_VIEW.query, tab: DEFAULT_VIEW.tab }),
+    setNight: (night) => set({ night }),
+    clearFilters: () => {
+      set({ night: false });
+      update({ query: DEFAULT_VIEW.query, tab: DEFAULT_VIEW.tab });
+    },
   };
 });

@@ -35,7 +35,8 @@ export function DownloadStatusPage({ status, title }: DownloadStatusPageProps) {
   const query = useListView((s) => s.query);
   const tab = useListView((s) => s.tab);
   const sort = useListView((s) => s.sort);
-  const view = useMemo(() => ({ query, tab, sort }), [query, tab, sort]);
+  const night = useListView((s) => s.night);
+  const view = useMemo(() => ({ query, tab, sort, night }), [query, tab, sort, night]);
   const shown = useMemo(
     () => (downloads ? filterAndSort(downloads, view) : undefined),
     [downloads, view],

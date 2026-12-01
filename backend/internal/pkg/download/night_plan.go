@@ -92,6 +92,7 @@ func (m *JobManager) NightHolds(job *Job, now time.Time) bool {
 type NightStatus struct {
 	Active     bool      `json:"active"`
 	CapReached bool      `json:"cap_reached"`
+	UsedBytes  int64     `json:"used_bytes"`
 	NextStart  time.Time `json:"next_start"` // open of the current or next window
 }
 
@@ -103,6 +104,7 @@ func (m *JobManager) NightStatus(now time.Time) NightStatus {
 	return NightStatus{
 		Active:     plan.Enabled && active,
 		CapReached: plan.Enabled && active && m.nightCapHit.Load(),
+		UsedBytes:  m.nightUsed.Load(),
 		NextStart:  open,
 	}
 }
@@ -290,6 +292,7 @@ func (c *NightController) tick(ctx context.Context, now time.Time) {
 			}
 		}
 		m.nightCapHit.Store(false)
+		m.nightUsed.Store(0)
 		c.wasActive, c.winOpen, c.nearCap = false, time.Time{}, false
 		return
 	}
@@ -305,6 +308,7 @@ func (c *NightController) tick(ctx context.Context, now time.Time) {
 		m.nightCapHit.Store(false)
 	}
 	c.account(all) // finished jobs still count for bytes moved since the last tick
+	m.nightUsed.Store(c.used)
 	if c.used != c.saved {
 		saveNightUsage(c.usagePath, nightWindowKey(open), c.used)
 		c.saved = c.used

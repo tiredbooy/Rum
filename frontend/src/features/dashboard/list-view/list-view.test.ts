@@ -41,6 +41,14 @@ describe("filterAndSort", () => {
     expect(ids(filterAndSort(rows, { ...DEFAULT_VIEW, sort: "progress" }))).toEqual(["b", "c", "a"]);
     expect(ids(filterAndSort(rows, { ...DEFAULT_VIEW, sort: "added" }))).toEqual(["b", "c", "a"]);
   });
+  it("keeps only unfinished night jobs when night is on", () => {
+    const night = [
+      mk({ id: "n", night_queue: true, status: "paused" }),
+      mk({ id: "done", night_queue: true, status: "completed" }),
+      mk({ id: "day", night_queue: false, status: "running" }),
+    ];
+    expect(ids(filterAndSort(night, { ...DEFAULT_VIEW, night: true }))).toEqual(["n"]);
+  });
   it("does not mutate its input", () => {
     const copy = [...rows];
     filterAndSort(rows, { ...DEFAULT_VIEW, sort: "name" });

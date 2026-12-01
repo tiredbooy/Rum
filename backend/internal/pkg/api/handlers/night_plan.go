@@ -14,7 +14,7 @@ func nightPlanResponse(plan config.NightPlan) dto.NightPlanResponse {
 	resp := dto.NightPlanResponse{NightPlan: plan}
 	if GlobalManager != nil {
 		st := GlobalManager.NightStatus(time.Now())
-		resp.Active, resp.CapReached, resp.NextStart = st.Active, st.CapReached, st.NextStart
+		resp.Active, resp.CapReached, resp.UsedBytes, resp.NextStart = st.Active, st.CapReached, st.UsedBytes, st.NextStart
 	}
 	return resp
 }

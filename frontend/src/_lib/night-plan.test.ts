@@ -4,6 +4,7 @@ import {
   clockOptions,
   crossesMidnight,
   nightChip,
+  tonightLine,
   validateNightPlan,
 } from "./night-plan";
 
@@ -42,6 +43,17 @@ describe("clockOptions", () => {
     const withOdd = clockOptions("02:10");
     expect(withOdd).toContain("02:10");
     expect(withOdd).toEqual([...withOdd].sort());
+  });
+});
+
+describe("tonightLine", () => {
+  const plan = { enabled: true, start: "02:00", end: "07:00", cap_gb: 12, used_bytes: 1024 ** 3 };
+  it("names the window, what is left, and how many jobs wait", () => {
+    expect(tonightLine(plan, 4)).toBe("Tonight 02:00–07:00 · 11 GB left · 4 waiting");
+  });
+  it("hides when the plan is off and skips the cap when there is none", () => {
+    expect(tonightLine({ ...plan, enabled: false }, 4)).toBeNull();
+    expect(tonightLine({ ...plan, cap_gb: 0 }, 1)).toBe("Tonight 02:00–07:00 · 1 waiting");
   });
 });
 

@@ -60,6 +60,35 @@ export function clockOptions(current?: string): string[] {
   return out;
 }
 
+const GIB = 1024 ** 3;
+
+/** "12 GB left" from the binary cap minus bytes already counted this window. */
+export function capLeftLabel(capGb: number, usedBytes = 0): string | null {
+  if (!(capGb > 0)) return null;
+  const left = Math.max(0, capGb * GIB - usedBytes);
+  const gb = left / GIB;
+  if (gb >= 10) return `${Math.round(gb)} GB left`;
+  if (gb >= 1) return `${gb.toFixed(1)} GB left`;
+  return `${Math.max(1, Math.round(left / (1024 ** 2)))} MB left`;
+}
+
+/** One dashboard line, or null when the plan is off. */
+export function tonightLine(
+  plan: Pick<NightPlan, "enabled" | "start" | "end" | "cap_gb"> & { used_bytes?: number },
+  waiting: number,
+): string | null {
+  if (!plan.enabled) return null;
+  const parts = [`Tonight ${plan.start}–${plan.end}`];
+  const left = capLeftLabel(plan.cap_gb, plan.used_bytes);
+  if (left) parts.push(left);
+  parts.push(`${waiting} waiting`);
+  return parts.join(" · ");
+}
+
+export function isNightWaiting(job: Pick<Download, "night_queue" | "status">): boolean {
+  return !!job.night_queue && job.status !== "completed";
+}
+
 export interface NightChip {
   label: string;
   tone: "waiting" | "active" | "capped";

@@ -113,6 +113,8 @@ type JobManager struct {
 	// nightCapHit is set by the NightController while the night window's data
 	// cap is spent; NightHolds then keeps night jobs from (re)starting.
 	nightCapHit atomic.Bool
+	// nightUsed is bytes counted toward the current window's cap.
+	nightUsed atomic.Int64
 }
 
 type SortField string

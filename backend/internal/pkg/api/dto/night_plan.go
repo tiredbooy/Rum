@@ -16,6 +16,7 @@ type NightPlanResponse struct {
 	config.NightPlan
 	Active     bool      `json:"active"`
 	CapReached bool      `json:"cap_reached"`
+	UsedBytes  int64     `json:"used_bytes"`
 	NextStart  time.Time `json:"next_start,omitempty"`
 }
 

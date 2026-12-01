@@ -160,5 +160,6 @@ export interface NightPlan {
 export interface NightPlanState extends NightPlan {
   active: boolean;
   cap_reached: boolean;
+  used_bytes?: number;
   next_start?: string;
 }

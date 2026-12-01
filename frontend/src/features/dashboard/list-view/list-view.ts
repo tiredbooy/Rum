@@ -19,6 +19,8 @@ export interface ListView {
   query: string;
   tab: ViewTab;
   sort: SortKey;
+  /** When set, the list shows only unfinished night-queue jobs. */
+  night?: boolean;
 }
 
 export const DEFAULT_VIEW: ListView = { query: "", tab: "all", sort: "default" };
@@ -50,10 +52,13 @@ const COMPARE: Record<Exclude<SortKey, "default">, (a: Download, b: Download) =>
   progress: (a, b) => (b.progress ?? 0) - (a.progress ?? 0),
 };
 
-/** Applies search and sort. "default" keeps the server order. Pure. */
+/** Applies night focus, search, and sort. "default" keeps the server order. Pure. */
 export function filterAndSort(downloads: Download[], view: ListView): Download[] {
+  const base = view.night
+    ? downloads.filter((d) => d.night_queue && d.status !== "completed")
+    : downloads;
   const q = view.query.trim().toLowerCase();
-  const matched = q ? downloads.filter((d) => matchesQuery(d, q)) : [...downloads];
+  const matched = q ? base.filter((d) => matchesQuery(d, q)) : [...base];
   if (view.sort !== "default") matched.sort(COMPARE[view.sort]);
   return matched;
 }
