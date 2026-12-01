@@ -22,55 +22,52 @@ import { YtdlpSettings } from "./YtdlpSettings";
 
 import { BrowserExtensionSettings } from "./BrowserExtensionSettings";
 import { SettingsSection } from "./SettingsSection";
+import type { ReactNode } from "react";
+
+function SettingsGroup({
+  title,
+  children,
+  open = false,
+}: {
+  title: string;
+  children: ReactNode;
+  open?: boolean;
+}) {
+  return (
+    <details open={open} className="rounded-xl border border-border">
+      <summary className="min-h-11 cursor-pointer list-none px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+        {title}
+      </summary>
+      <div className="grid gap-6 px-4 pb-4 md:grid-cols-2">{children}</div>
+    </details>
+  );
+}
 
 export function SettingsForm() {
   return (
-    <div className="space-y-6">
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <SettingsSection eager>
-          <GeneralSettings />
-        </SettingsSection>
-        <SettingsSection eager>
-          <DownloadSettings />
-        </SettingsSection>
-        <SettingsSection eager>
-          <PostDownloadSettings />
-        </SettingsSection>
-        <SettingsSection>
-          <IntegritySettings />
-        </SettingsSection>
-        <SettingsSection>
-          <AppearanceSettings />
-        </SettingsSection>
-        <SettingsSection>
-          <StorageSettings />
-        </SettingsSection>
-        <SettingsSection>
-          <YtdlpSettings />
-        </SettingsSection>
-      </div>
-
-      <SettingsSection>
-        <ScheduleEditor />
-      </SettingsSection>
-      <SettingsSection>
-        <NightPlanEditor />
-      </SettingsSection>
-      <SettingsSection>
-        <CategoryManager />
-      </SettingsSection>
-      <SettingsSection>
-        <DesktopSettings />
-      </SettingsSection>
-      <SettingsSection>
-        <UpdateSettings />
-      </SettingsSection>
-      <SettingsSection>
-        <BackupSettings />
-      </SettingsSection>
-      <SettingsSection>
-        <BrowserExtensionSettings />
-      </SettingsSection>
+    <div className="space-y-3">
+      <SettingsGroup title="Downloads" open>
+        <SettingsSection eager><DownloadSettings /></SettingsSection>
+        <SettingsSection eager><PostDownloadSettings /></SettingsSection>
+        <SettingsSection><IntegritySettings /></SettingsSection>
+        <SettingsSection><YtdlpSettings /></SettingsSection>
+      </SettingsGroup>
+      <SettingsGroup title="Schedule">
+        <SettingsSection><ScheduleEditor /></SettingsSection>
+        <SettingsSection><NightPlanEditor /></SettingsSection>
+      </SettingsGroup>
+      <SettingsGroup title="Files">
+        <SettingsSection><GeneralSettings /></SettingsSection>
+        <SettingsSection><StorageSettings /></SettingsSection>
+        <SettingsSection><CategoryManager /></SettingsSection>
+        <SettingsSection><BackupSettings /></SettingsSection>
+      </SettingsGroup>
+      <SettingsGroup title="App">
+        <SettingsSection><AppearanceSettings /></SettingsSection>
+        <SettingsSection><DesktopSettings /></SettingsSection>
+        <SettingsSection><UpdateSettings /></SettingsSection>
+        <SettingsSection><BrowserExtensionSettings /></SettingsSection>
+      </SettingsGroup>
     </div>
   );
 }
