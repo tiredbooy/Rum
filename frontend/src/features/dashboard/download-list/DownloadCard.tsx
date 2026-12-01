@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { ElementType, memo, type ReactNode } from "react";
 import { SpeedSparkline } from "./SpeedSparkline";
+import { SpeedCapField } from "./SpeedCapField";
 import { PriorityBadge } from "./PriorityBadge";
 import { CategoryBadge } from "./CategoryBadge";
 import { NightBadge } from "./NightBadge";
@@ -243,6 +244,9 @@ function DownloadCardImpl({
                     <SpeedSparkline samples={speedSamples} />
                     <span>1 min</span>
                   </span>
+                )}
+                {(status === "running" || status === "paused" || status === "pending") && (
+                  <SpeedCapField id={download.id} kbps={download.speed_limit} />
                 )}
                 <span>
                   {speed != null ? formatSpeed(speed) : "—"} ·{" "}

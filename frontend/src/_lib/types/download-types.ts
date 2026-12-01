@@ -51,6 +51,8 @@ export interface Download {
   mirrors?: string[];
   /** Host serving the file right now when it is a mirror; unset = main link. */
   active_mirror?: string;
+  /** Per-download cap in KB/s. 0 or absent means no private cap. */
+  speed_limit?: number;
 }
 
 /** Result of POST /downloads/:id/verify-checksum. */

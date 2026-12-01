@@ -197,6 +197,7 @@ func (j *Job) GetReferer() string   { j.Mu.RLock(); defer j.Mu.RUnlock(); return
 func (j *Job) GetUserAgent() string { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.UserAgent }
 func (j *Job) GetCookie() string    { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.Cookie }
 func (j *Job) GetSpeedLimit() int   { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.SpeedLimit }
+func (j *Job) SetSpeedLimit(v int)   { j.Mu.Lock(); defer j.Mu.Unlock(); j.SpeedLimit = v }
 func (j *Job) GetMaxRetries() int   { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.MaxRetries }
 func (j *Job) GetDestPath() string  { j.Mu.RLock(); defer j.Mu.RUnlock(); return j.DestPath }
 

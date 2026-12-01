@@ -20,6 +20,13 @@ export async function getDownloads(
   return Array.isArray(data) ? data : [];
 }
 
+export function setJobSpeedLimit(id: string, kbps: number) {
+  return request<{ kbps: number }>(`/api/v1/downloads/${id}/speed-limit`, {
+    method: "PATCH",
+    body: JSON.stringify({ kbps }),
+  });
+}
+
 export async function fetchDownloadProgress(id: string): Promise<Download> {
   return request<Download>(`/api/v1/downloads/${id}`);
 }

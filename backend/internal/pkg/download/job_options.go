@@ -60,6 +60,23 @@ func destPathError(why string) error {
 
 // applyJobOptions overlays a job's per-download overrides on opt. Unset (zero)
 // job fields leave the global values untouched.
+// SetJobSpeedLimit stores a per-download cap in KB/s. 0 means no private cap.
+// A running download picks it up the next time it starts.
+func (m *JobManager) SetJobSpeedLimit(id string, kbps int) error {
+	if kbps < 0 {
+		return fmt.Errorf("speed limit must be 0 or more")
+	}
+	m.mu.RLock()
+	job, ok := m.jobs[id]
+	m.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("job %s not found: %w", id, ErrNotFound)
+	}
+	job.SetSpeedLimit(kbps)
+	m.saveToDisk()
+	return nil
+}
+
 func (m *JobManager) applyJobOptions(opt *Options, job *Job) {
 	if n := job.GetMaxRetries(); n > 0 {
 		opt.MaxRetries = n
