@@ -15,6 +15,7 @@ import { useDownloads } from "@/_lib/services/queries/download.queries";
 import { findDuplicate } from "@/_lib/duplicate-link";
 import { openDownload } from "@/_lib/open-download";
 import { useListView } from "@/features/dashboard/list-view/useListView";
+import { loadSiteRules, ruleFor } from "@/_lib/site-rules";
 
 export default function DownloadDialog() {
   const open = useAddDialogStore((s) => s.open);
@@ -50,6 +51,17 @@ export default function DownloadDialog() {
     resetDraft();
   };
 
+  const openReview = () => {
+    const rule = ruleFor(urls[0] ?? "", loadSiteRules());
+    if (rule) {
+      updateDraft({
+        dest_path: draft.dest_path?.trim() ? draft.dest_path : rule.folder || draft.dest_path,
+        night_queue: rule.night || draft.night_queue,
+      });
+    }
+    setReview(true);
+  };
+
   const start = () => {
     if (urls.length) void saveDownloads.mutateAsync(withCleanMirrors(draft));
     close();
@@ -82,7 +94,7 @@ export default function DownloadDialog() {
                 Cancel
               </Button>
               {!isVideo && !isSsh && (
-                <Button onClick={() => urls.length && setReview(true)} disabled={!urls.length}>
+                <Button onClick={() => urls.length && openReview()} disabled={!urls.length}>
                   Review
                 </Button>
               )}

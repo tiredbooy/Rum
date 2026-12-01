@@ -12,6 +12,7 @@ import { PostDownloadSettings } from "./PostDownloadSettings";
 import { IntegritySettings } from "./IntegritySettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { StorageSettings } from "./StorageSettings";
+import { SiteRules } from "./SiteRules";
 import { ScheduleEditor } from "./ScheduleEditor";
 import { NightPlanEditor } from "./NightPlanEditor";
 import { CategoryManager } from "./CategoryManager";
@@ -59,6 +60,7 @@ export function SettingsForm() {
       <SettingsGroup title="Files">
         <SettingsSection><GeneralSettings /></SettingsSection>
         <SettingsSection><StorageSettings /></SettingsSection>
+        <SettingsSection><SiteRules /></SettingsSection>
         <SettingsSection><CategoryManager /></SettingsSection>
         <SettingsSection><BackupSettings /></SettingsSection>
       </SettingsGroup>
