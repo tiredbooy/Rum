@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -19,14 +20,11 @@ func TestApplyAppImageReplacesRunningImage(t *testing.T) {
 	}
 	t.Setenv("APPIMAGE", dst)
 
-	var started string
+	var started []string
 	old := startProcess
 	t.Cleanup(func() { startProcess = old })
 	startProcess = func(cmd *exec.Cmd) error {
-		started = cmd.Path
-		if started == "" && len(cmd.Args) > 0 {
-			started = cmd.Args[0]
-		}
+		started = append([]string{}, cmd.Args...)
 		return nil
 	}
 
@@ -38,8 +36,9 @@ func TestApplyAppImageReplacesRunningImage(t *testing.T) {
 	if err != nil || string(got) != "new" {
 		t.Fatalf("dst = %q, want new", got)
 	}
-	if started != dst {
-		t.Fatalf("started %q, want %q", started, dst)
+	joined := strings.Join(started, " ")
+	if !strings.Contains(joined, dst) || !strings.Contains(joined, dst+".old") {
+		t.Fatalf("watcher = %q, want new and previous", joined)
 	}
 }
 

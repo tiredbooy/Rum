@@ -85,7 +85,17 @@ func applyAppImage(src string) (bool, error) {
 	if err := os.Chmod(dst, 0o755); err != nil {
 		return false, fmt.Errorf("%w: %v", ErrApply, err)
 	}
-	return true, start(dst)
+	return true, startWatched(dst, dst+".old")
+}
+
+// startWatched launches next. If it dies within a few seconds and previous
+// exists, previous is started instead.
+func startWatched(next, previous string) error {
+	if _, err := os.Stat(previous); err != nil {
+		return start(next)
+	}
+	script := shellQuote(next) + " & pid=$!; sleep 4; if kill -0 \"$pid\" 2>/dev/null; then exit 0; fi; exec " + shellQuote(previous)
+	return start("sh", "-c", script)
 }
 
 func sameFile(a, b string) bool {
@@ -113,7 +123,6 @@ func replaceFile(src, dst string) error {
 		_ = os.Remove(tmp)
 		return err
 	}
-	_ = os.Remove(bak)
 	return nil
 }
 
