@@ -263,7 +263,11 @@ function DownloadCardImpl({
           !isChecksumMismatch(download) &&
           !isBlockedPage(download) &&
           !isLinkExpired(download) && (
-            <DownloadErrorNote code={download.error_code} error={error} />
+            <DownloadErrorNote
+              code={download.error_code}
+              error={error}
+              onRetry={onRetry ? () => onRetry(download.id) : undefined}
+            />
         )}
       </div>
 

@@ -8,14 +8,14 @@ export function ExpiredLinkNotice({ download }: { download: Download }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex items-center gap-2">
-      <p className="text-[10px] text-destructive">Link expired</p>
+      <p className="text-sm text-destructive">Link expired.</p>
       <Button
         variant="outline"
         size="sm"
-        className="h-6 px-2 text-[11px]"
+        className="min-h-11"
         onClick={() => setOpen(true)}
       >
-        Paste new link
+        New link
       </Button>
       <PasteNewLinkDialog
         download={download}
