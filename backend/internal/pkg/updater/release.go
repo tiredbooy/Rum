@@ -85,13 +85,47 @@ var (
 		"arm64": {"arm64", "aarch64"},
 		"386":   {"386", "i386", "x86"},
 	}
-	// Preferred installer extension per OS, best first.
-	extPrefs = map[string][]string{
-		"linux":   {".appimage", ".deb", ".tar.gz"},
-		"windows": {"setup.exe", ".exe", ".msi", ".zip"},
-		"darwin":  {".dmg", ".zip", ".pkg"},
-	}
 )
+
+// installerKind maps a release file to the desktop OS it installs, with a
+// score so AppImage beats .deb and Setup.exe beats a plain .exe. CLI binaries
+// such as rum-linux-amd64 return ("", 0).
+func installerKind(name string) (goos string, score int) {
+	n := strings.ToLower(name)
+	switch {
+	case strings.HasSuffix(n, ".appimage"):
+		return "linux", 4
+	case strings.HasSuffix(n, ".deb"):
+		return "linux", 3
+	case strings.Contains(n, "setup") && strings.HasSuffix(n, ".exe"):
+		return "windows", 4
+	case strings.HasSuffix(n, ".msi"):
+		return "windows", 3
+	case strings.HasSuffix(n, ".dmg"):
+		return "darwin", 4
+	case strings.HasSuffix(n, ".pkg"):
+		return "darwin", 3
+	default:
+		return "", 0
+	}
+}
+
+func assetArch(name string) string {
+	n := strings.ToLower(name)
+	// Longer tokens first so "x86_64" is not read as "x64".
+	switch {
+	case strings.Contains(n, "x86_64"), strings.Contains(n, "amd64"):
+		return "amd64"
+	case strings.Contains(n, "aarch64"), strings.Contains(n, "arm64"):
+		return "arm64"
+	case strings.Contains(n, "x64"):
+		return "amd64"
+	case hasToken(n, archTokens["386"]):
+		return "386"
+	default:
+		return ""
+	}
+}
 
 func hasToken(name string, tokens []string) bool {
 	for _, t := range tokens {
@@ -106,25 +140,27 @@ func hasToken(name string, tokens []string) bool {
 	return false
 }
 
-// PickAsset chooses the release file built for the given GOOS/GOARCH by name
-// (the checksums file is never chosen). It returns false when nothing matches.
+// PickAsset chooses the desktop installer for goos/goarch. Published names
+// (Rum-*-x86_64.AppImage, Rum-Setup-*.exe, *-macOS-unsigned.dmg) often omit an
+// OS token, so matching is by installer type. CLI binaries are never chosen.
 func (r Release) PickAsset(goos, goarch string) (Asset, bool) {
-	osT, archT := osTokens[goos], archTokens[goarch]
-	if osT == nil || archT == nil {
+	if osTokens[goos] == nil || archTokens[goarch] == nil {
 		return Asset{}, false
 	}
 	best, bestScore := Asset{}, -1
 	for _, a := range r.Assets {
-		n := strings.ToLower(a.Name)
-		if a.Name == ChecksumsAsset || !hasToken(n, osT) || !hasToken(n, archT) {
+		if a.Name == ChecksumsAsset {
 			continue
 		}
-		score := 0
-		for i, ext := range extPrefs[goos] {
-			if strings.HasSuffix(n, ext) {
-				score = len(extPrefs[goos]) - i
-				break
-			}
+		kindOS, score := installerKind(a.Name)
+		if kindOS == "" || kindOS != goos {
+			continue
+		}
+		if arch := assetArch(a.Name); arch != "" && arch != goarch {
+			continue
+		}
+		if arch := assetArch(a.Name); arch == goarch {
+			score++
 		}
 		if score > bestScore {
 			best, bestScore = a, score

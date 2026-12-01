@@ -34,6 +34,7 @@ var (
 	ErrUnreachable = errors.New("update source unreachable")
 	ErrNoAsset     = errors.New("no download for this system")
 	ErrNoChecksum  = errors.New("no checksum published for this file")
+	ErrApply       = errors.New("could not start the installer")
 )
 
 // Checker reads release data from GitHub, then from each mirror in turn.

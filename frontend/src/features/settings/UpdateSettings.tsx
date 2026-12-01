@@ -54,7 +54,7 @@ export function UpdateSettings() {
           </Button>
           {status?.available && (
             <Button onClick={start} disabled={busy}>
-              {busy ? "Downloading…" : "Download"}
+              {busy ? "Installing…" : "Update"}
             </Button>
           )}
           <span role="status" aria-live="polite" className="text-sm text-muted-foreground">

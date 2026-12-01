@@ -36,6 +36,23 @@ jobs:
           [[ -n "$wails" ]] || { echo "wails version not found in go.mod" >&2; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "wails=$wails" >> "$GITHUB_OUTPUT"
+      - name: Versions match tag
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re, sys
+          ver = os.environ["VERSION"]
+          wails = json.loads(pathlib.Path("wails.json").read_text())["info"]["productVersion"]
+          ui = json.loads(pathlib.Path("frontend/package.json").read_text())["version"]
+          src = pathlib.Path("backend/internal/pkg/api/handlers/diagnostics.go").read_text()
+          m = re.search(r'var AppVersion = "([^"]+)"', src)
+          app = m.group(1) if m else ""
+          if not (ver == wails == ui == app):
+              print(f"version mismatch tag={ver} wails={wails} ui={ui} AppVersion={app}", file=sys.stderr)
+              sys.exit(1)
+          print("ok", ver)
+          PY
 
   linux:
     name: Linux (AppImage, .deb)
@@ -62,7 +79,9 @@ jobs:
           WAILS: ${{ needs.meta.outputs.wails }}
         run: go install "github.com/wailsapp/wails/v2/cmd/wails@${WAILS}"
       - name: Build
-        run: wails build -clean -tags webkit2_41
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: wails build -clean -tags webkit2_41 -ldflags "-X github.com/tiredbooy/Rum/backend/internal/pkg/api/handlers.AppVersion=${VERSION}"
       - name: Package
         env:
           VERSION: ${{ needs.meta.outputs.version }}
@@ -99,9 +118,11 @@ jobs:
           WAILS: ${{ needs.meta.outputs.wails }}
         run: go install "github.com/wailsapp/wails/v2/cmd/wails@${WAILS}"
       - name: Build installer
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
         run: |
           export PATH="$PATH:/c/Program Files (x86)/NSIS"
-          wails build -clean -platform windows/amd64 -nsis
+          wails build -clean -platform windows/amd64 -nsis -ldflags "-X github.com/tiredbooy/Rum/backend/internal/pkg/api/handlers.AppVersion=${VERSION}"
       - name: Collect
         env:
           VERSION: ${{ needs.meta.outputs.version }}
@@ -135,7 +156,9 @@ jobs:
           WAILS: ${{ needs.meta.outputs.wails }}
         run: go install "github.com/wailsapp/wails/v2/cmd/wails@${WAILS}"
       - name: Build
-        run: wails build -clean -platform darwin/universal
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: wails build -clean -platform darwin/universal -ldflags "-X github.com/tiredbooy/Rum/backend/internal/pkg/api/handlers.AppVersion=${VERSION}"
       - name: Package
         env:
           VERSION: ${{ needs.meta.outputs.version }}

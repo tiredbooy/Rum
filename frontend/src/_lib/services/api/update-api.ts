@@ -23,9 +23,11 @@ export function dismissUpdate(tag: string): Promise<UpdateStatus> {
 export interface UpdateDownloadResult {
   path: string;
   verified: boolean;
+  applied?: boolean;
+  restart?: boolean;
 }
 
-/** Saves the installer for this system and verifies its SHA-256. */
+/** Downloads, verifies, and starts the installer for this system. */
 export function downloadUpdate(): Promise<UpdateDownloadResult> {
   return request<UpdateDownloadResult>("/api/v1/update/download", { method: "POST" });
 }

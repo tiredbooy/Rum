@@ -91,8 +91,8 @@ func DismissUpdate(c *gin.Context) {
 	c.JSON(http.StatusOK, svc.Status())
 }
 
-// DownloadUpdate saves the installer for this system into the save location and
-// verifies it against the release's SHA256SUMS. It never installs it.
+// DownloadUpdate saves the installer for this system, verifies SHA256SUMS, then
+// starts it. The UI quits when restart is true so the installer can replace Rum.
 //
 //	POST /api/v1/update/download
 func DownloadUpdate(c *gin.Context) {
@@ -105,7 +105,13 @@ func DownloadUpdate(c *gin.Context) {
 	path, err := currentUpdateService().Download(ctx, updateOptions(setting), runtime.GOOS, runtime.GOARCH, setting.OutDir)
 	switch {
 	case err == nil:
-		c.JSON(http.StatusOK, gin.H{"path": path, "verified": true})
+		restart, applyErr := updater.Apply(path)
+		if applyErr != nil {
+			log.Printf("[request_id=%s] update apply failed: %v", c.GetString("request_id"), applyErr)
+			c.JSON(http.StatusOK, gin.H{"path": path, "verified": true, "applied": false, "restart": false})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"path": path, "verified": true, "applied": true, "restart": restart})
 	case errors.Is(err, updater.ErrNoAsset):
 		writeError(c, http.StatusNotFound, dto.CodeNotFound, "no download for this system")
 	case errors.Is(err, updater.ErrChecksumMismatch), errors.Is(err, updater.ErrNoChecksum):

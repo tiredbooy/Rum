@@ -35,6 +35,8 @@ release: check-clean
 	@[[ "$(V)" =~ ^[0-9]+\.[0-9]+\.[0-9]+$$ ]] || { echo "Usage: make release V=1.2.3"; exit 1; }
 	sed -i 's/"productVersion": *"[^"]*"/"productVersion": "$(V)"/' wails.json
 	sed -i 's/^var AppVersion = "[^"]*"/var AppVersion = "$(V)"/' backend/internal/pkg/api/handlers/diagnostics.go
-	git add wails.json backend/internal/pkg/api/handlers/diagnostics.go
+	sed -i 's/^  "version": *"[^"]*"/  "version": "$(V)"/' frontend/package.json
+	python3 -c "from pathlib import Path; import re,sys; v=sys.argv[1]; p=Path('frontend/package-lock.json'); t=p.read_text(); t,n=re.subn(r'(\"name\": \"Rum\",\\s*\"version\": \")[^\"]+', r'\\g<1>'+v, t, count=2); assert n==2, n; p.write_text(t)" "$(V)"
+	git add wails.json backend/internal/pkg/api/handlers/diagnostics.go frontend/package.json frontend/package-lock.json
 	git commit -m "chore: release v$(V)"
 	$(MAKE) tag

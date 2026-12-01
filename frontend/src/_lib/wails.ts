@@ -33,6 +33,7 @@ declare global {
       EventsOn?: (event: string, cb: (...data: unknown[]) => void) => () => void;
       EventsOff?: (event: string, ...extra: string[]) => void;
       BrowserOpenURL?: (url: string) => void;
+      Quit?: () => void;
     };
   }
 }
@@ -148,6 +149,13 @@ export function hasOpenInBrowser(): boolean {
 export function openInBrowser(url: string): boolean {
   if (!hasOpenInBrowser() || !/^https?:\/\//i.test(url)) return false;
   window.runtime!.BrowserOpenURL!(url);
+  return true;
+}
+
+/** Quit the desktop shell after an installer has been started. No-op in the browser. */
+export function quitApp(): boolean {
+  if (typeof window.runtime?.Quit !== "function") return false;
+  window.runtime.Quit();
   return true;
 }
 

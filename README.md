@@ -153,6 +153,10 @@ trusting the mirror's payload.
 
 The running version comes from `handlers.AppVersion`; set it at build time with
 `-ldflags "-X github.com/tiredbooy/Rum/backend/internal/pkg/api/handlers.AppVersion=1.2.3"`.
+`make release V=x.y.z` keeps that in sync with `wails.json` `productVersion` and
+`frontend/package.json` `version` (the number the app shows). The in-app Update
+button downloads the desktop installer, verifies SHA256SUMS, starts it, and
+quits Rum when the new build needs this process gone.
 
 ## Architecture
 

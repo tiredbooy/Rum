@@ -14,9 +14,9 @@ import (
 // maxAssetBytes caps an update download so a hostile mirror cannot fill the disk.
 const maxAssetBytes = 1 << 30
 
-// DownloadVerified saves the release file built for goos/goarch into dir and
+// DownloadVerified saves the installer built for goos/goarch into dir and
 // checks it against the release's SHA256SUMS. A file that cannot be verified is
-// deleted, never kept. It does not install or run anything.
+// deleted, never kept. Apply is a separate step.
 func (c *Checker) DownloadVerified(ctx context.Context, rel Release, goos, goarch, dir string) (string, error) {
 	asset, ok := rel.PickAsset(goos, goarch)
 	if !ok {

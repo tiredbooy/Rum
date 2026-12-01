@@ -1,6 +1,5 @@
 // Package updater checks GitHub Releases for a newer Rum, with mirror fallback,
-// a once-a-day throttle and optional checksum-verified asset download. It never
-// installs anything or replaces the running binary.
+// a once-a-day throttle, checksum-verified installer download, and apply.
 package updater
 
 import (

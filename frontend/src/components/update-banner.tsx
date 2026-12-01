@@ -12,7 +12,7 @@ interface UpdateBannerProps {
   className?: string;
 }
 
-/** Non-blocking notice that a newer release exists. Never installs anything. */
+/** Non-blocking notice that a newer release exists. */
 export function UpdateBanner({ text, busy, onDownload, onLater, className }: UpdateBannerProps) {
   return (
     <div
@@ -26,7 +26,7 @@ export function UpdateBanner({ text, busy, onDownload, onLater, className }: Upd
       <ArrowUpCircle className="size-4 shrink-0 text-primary" aria-hidden="true" />
       <span className="flex-1">{text}</span>
       <Button size="sm" onClick={onDownload} disabled={busy}>
-        {busy ? "Downloading…" : "Download"}
+        {busy ? "Installing…" : "Update"}
       </Button>
       <Button size="sm" variant="ghost" onClick={onLater} disabled={busy}>
         Later

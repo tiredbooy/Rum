@@ -73,3 +73,45 @@ func TestPickAsset(t *testing.T) {
 		t.Error("unknown OS must not match")
 	}
 }
+
+// Names as published on GitHub (see RELEASING.md). The GUI installers omit
+// "linux"/"windows"; the CLI binaries include them and must not win.
+const publishedRelease = `{
+  "tag_name": "v1.2.3",
+  "prerelease": false,
+  "draft": false,
+  "assets": [
+    {"name": "Rum-1.2.3-x86_64.AppImage", "size": 1},
+    {"name": "Rum_1.2.3_amd64.deb", "size": 1},
+    {"name": "Rum-Setup-1.2.3.exe", "size": 1},
+    {"name": "Rum-1.2.3-macOS-unsigned.dmg", "size": 1},
+    {"name": "rum-linux-amd64", "size": 1},
+    {"name": "rum-linux-arm64", "size": 1},
+    {"name": "rum-windows-amd64.exe", "size": 1},
+    {"name": "rum-darwin-arm64", "size": 1},
+    {"name": "rum-chrome-1.2.3.zip", "size": 1},
+    {"name": "SHA256SUMS", "size": 1}
+  ]
+}`
+
+func TestPickAssetPublishedNames(t *testing.T) {
+	r, err := ParseRelease([]byte(publishedRelease))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct{ goos, arch, want string }{
+		{"linux", "amd64", "Rum-1.2.3-x86_64.AppImage"},
+		{"windows", "amd64", "Rum-Setup-1.2.3.exe"},
+		{"darwin", "arm64", "Rum-1.2.3-macOS-unsigned.dmg"},
+		{"darwin", "amd64", "Rum-1.2.3-macOS-unsigned.dmg"},
+	}
+	for _, c := range cases {
+		a, ok := r.PickAsset(c.goos, c.arch)
+		if !ok || a.Name != c.want {
+			t.Errorf("%s/%s = %q,%v; want %q", c.goos, c.arch, a.Name, ok, c.want)
+		}
+	}
+	if a, ok := r.PickAsset("linux", "arm64"); ok {
+		t.Errorf("linux/arm64 = %q, want no GUI installer", a.Name)
+	}
+}

@@ -56,17 +56,17 @@ describe("update copy", () => {
 
 describe("UpdateBanner", () => {
   const props = { text: "Rum v1.2.0 available", busy: false, onDownload: () => {}, onLater: () => {} };
-  it("renders the notice with Download and Later", () => {
+  it("renders the notice with Update and Later", () => {
     const html = renderToStaticMarkup(createElement(UpdateBanner, props));
     expect(html).toContain("Rum v1.2.0 available");
-    expect(html).toContain("Download");
+    expect(html).toContain("Update");
     expect(html).toContain("Later");
     expect(html).toContain('role="status"');
   });
-  it("disables both actions while downloading", () => {
+  it("disables both actions while installing", () => {
     const html = renderToStaticMarkup(createElement(UpdateBanner, { ...props, busy: true }));
     expect(html.match(/disabled=""/g)?.length).toBe(2);
-    expect(html).toContain("Downloading");
+    expect(html).toContain("Installing");
   });
 });
 
