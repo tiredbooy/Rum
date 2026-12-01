@@ -836,7 +836,9 @@ func (m *JobManager) runDownload(ctx context.Context, jobID string, cancel conte
 		err = DownloadSegmented(ctx, effectiveOpt, job, progressFn)
 	}
 	job.SetAllowBlockedPage(false) // the override applies to one run only
-	m.settleChecksum(ctx, job, effectiveOpt, err)
+	if cerr := m.settleChecksum(ctx, job, effectiveOpt, err); err == nil {
+		err = cerr
+	}
 
 	m.mu.Lock()
 	if ctx.Err() == context.Canceled {

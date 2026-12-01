@@ -41,13 +41,12 @@ func TestSettleChecksumAutoMismatchKeepsFile(t *testing.T) {
 	srv := newFileServer(t, map[string]string{"/dir/a.zip.sha256": sha256Hex([]byte("other")) + "  a.zip"}, nil)
 	job, p := finishedJob(t, m, srv.URL)
 
-	m.settleChecksum(context.Background(), job, Options{Downloader: NewDownloader("", "")}, nil)
+	if err := m.settleChecksum(context.Background(), job, Options{Downloader: NewDownloader("", "")}, nil); !errors.Is(err, ErrChecksumMismatch) {
+		t.Fatalf("err = %v, want checksum mismatch", err)
+	}
 
 	if st, _, _ := job.GetChecksumResult(); st != ChecksumMismatch {
 		t.Fatalf("status = %q, want mismatch", st)
-	}
-	if job.GetStatus() != StatusCompleted {
-		t.Errorf("job status = %s, want completed", job.GetStatus())
 	}
 	if _, err := os.Stat(p); err != nil {
 		t.Fatalf("file must stay on disk: %v", err)
@@ -215,14 +214,14 @@ func TestKeepsFileOnChecksumMismatch(t *testing.T) {
 	}
 }
 
-// End to end through the manager: a download whose published checksum does not
-// match completes, is flagged, and the file stays; a matching one is verified.
+// End to end through the manager: a published checksum that does not match
+// fails the job and keeps the file; a matching one completes as verified.
 func TestManagerRunFlagsPublishedChecksum(t *testing.T) {
 	for _, tc := range []struct {
-		name, published, want string
+		name, published, want, status string
 	}{
-		{"mismatch", sha256Hex([]byte("something else")), ChecksumMismatch},
-		{"verified", sha256Hex([]byte("hello rum")), ChecksumVerified},
+		{"mismatch", sha256Hex([]byte("something else")), ChecksumMismatch, StatusError},
+		{"verified", sha256Hex([]byte("hello rum")), ChecksumVerified, StatusCompleted},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m, _ := newManagerForTest(t, 1)
@@ -243,7 +242,7 @@ func TestManagerRunFlagsPublishedChecksum(t *testing.T) {
 			}
 			<-done
 
-			if job.GetStatus() != StatusCompleted {
+			if job.GetStatus() != tc.status {
 				t.Fatalf("status=%s err=%v", job.GetStatus(), job.GetError())
 			}
 			if st, _, _ := job.GetChecksumResult(); st != tc.want {

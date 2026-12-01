@@ -27,12 +27,12 @@ func keepsFileOnFailure(err error) bool { return errors.Is(err, ErrChecksumMisma
 
 // settleChecksum records how a finished (or failed) run compares with its
 // checksum. With a user checksum the outcome follows from err. Without one, and
-// unless disabled, it looks for a published checksum and checks the file against
-// it. It never changes the job's status and never touches the file: a mismatch
-// found here is only a flag the card shows.
-func (m *JobManager) settleChecksum(ctx context.Context, job *Job, opt Options, err error) {
+// unless disabled, it looks for a published checksum (.sha256 or Content-MD5)
+// and checks the file against it. A mismatch returns ErrChecksumMismatch so the
+// job stays failed. The file is left on disk.
+func (m *JobManager) settleChecksum(ctx context.Context, job *Job, opt Options, err error) error {
 	if job.IsVideo() {
-		return // yt-dlp jobs have no published checksum to look for
+		return nil // yt-dlp jobs have no published checksum to look for
 	}
 	if opt.Checksum != "" {
 		switch {
@@ -41,19 +41,24 @@ func (m *JobManager) settleChecksum(ctx context.Context, job *Job, opt Options, 
 		case errors.Is(err, ErrChecksumMismatch):
 			job.SetChecksumResult(ChecksumMismatch, opt.ChecksumAlgo, ChecksumSourceUser)
 		}
-		return
+		return nil
 	}
 	if err != nil {
-		return
+		return nil
 	}
 	job.SetChecksumResult("", "", "") // a fresh copy: drop any verdict on the old one
 	if opt.NoAutoChecksum || ctx.Err() != nil || opt.Downloader == nil {
-		return
+		return nil
 	}
 	res, derr := m.checkAgainstPublished(ctx, job, opt)
-	if derr == nil && res.Status != ChecksumUnavailable {
-		job.SetChecksumResult(res.Status, res.Algo, res.Source)
+	if derr != nil || res.Status == ChecksumUnavailable {
+		return nil
 	}
+	job.SetChecksumResult(res.Status, res.Algo, res.Source)
+	if res.Status == ChecksumMismatch {
+		return ErrChecksumMismatch
+	}
+	return nil
 }
 
 // checkAgainstPublished discovers a published checksum for the job's URL and
