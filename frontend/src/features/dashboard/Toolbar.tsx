@@ -10,6 +10,7 @@ import {
 import StatsCards from "./StatsCards";
 import AggregateEtaBanner from "./AggregateEtaBanner";
 import { TonightLine } from "./TonightLine";
+import { TodayTotal } from "./TodayTotal";
 import { RetryAllButton } from "./list-view/RetryAllButton";
 
 interface Stats {
@@ -46,6 +47,7 @@ export function DashboardToolbar({
       <StatsCards />
 
       <AggregateEtaBanner />
+      <TodayTotal />
       <TonightLine />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
