@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/tiredbooy/Rum/backend/internal/pkg/api/dto"
@@ -17,7 +16,7 @@ type scpBody struct {
 	Path string `json:"path"`
 }
 
-// CopyScp downloads one file with the local scp program.
+// CopyScp adds an SSH copy to the download list and starts it.
 //
 //	POST /api/v1/downloads/scp
 func CopyScp(c *gin.Context) {
@@ -30,11 +29,11 @@ func CopyScp(c *gin.Context) {
 	if !ok {
 		return
 	}
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 30*time.Minute)
-	defer cancel()
-	dest, err := scp.Copy(ctx, scp.Request{
-		User: body.User, Host: body.Host, Path: body.Path, Dir: setting.OutDir,
-	})
+	if GlobalManager == nil {
+		writeError(c, http.StatusInternalServerError, dto.CodeInternal, "download engine is not ready")
+		return
+	}
+	job, err := GlobalManager.AddScpJob(body.User, body.Host, body.Path, setting.OutDir)
 	if err != nil {
 		code := http.StatusBadGateway
 		if errors.Is(err, scp.ErrBad) {
@@ -43,5 +42,6 @@ func CopyScp(c *gin.Context) {
 		writeError(c, code, dto.CodeValidation, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"path": dest})
+	go GlobalManager.StartJob(context.Background(), job.ID)
+	c.JSON(http.StatusOK, gin.H{"id": job.ID, "path": job.GetOutputPath()})
 }

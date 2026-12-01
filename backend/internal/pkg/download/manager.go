@@ -830,7 +830,9 @@ func (m *JobManager) runDownload(ctx context.Context, jobID string, cancel conte
 		effectiveOpt.MaxRetries, effectiveOpt.VerifyIntegrity, effectiveOpt.TempDir, effectiveOpt.Categorize))
 
 	var err error
-	if job.IsVideo() {
+	if isScpJob(job) {
+		err = m.runScp(ctx, job, progressFn)
+	} else if job.IsVideo() {
 		err = m.runVideo(ctx, effectiveOpt, job, progressFn)
 	} else {
 		err = DownloadSegmented(ctx, effectiveOpt, job, progressFn)

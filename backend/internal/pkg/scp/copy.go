@@ -15,6 +15,7 @@ import (
 var (
 	userOK = regexp.MustCompile(`^[A-Za-z0-9._-]{1,32}$`)
 	hostOK = regexp.MustCompile(`^[A-Za-z0-9.-]{1,253}$`)
+	pathOK = regexp.MustCompile(`^/[A-Za-z0-9._/-]{1,512}$`)
 	ErrBad = errors.New("invalid scp request")
 )
 
@@ -47,7 +48,7 @@ func (r Request) clean() (Request, string, error) {
 	if !userOK.MatchString(r.User) || !hostOK.MatchString(r.Host) {
 		return r, "", fmt.Errorf("%w: user or host", ErrBad)
 	}
-	if r.Path == "" || strings.ContainsAny(r.Path, "\n\r") || !strings.HasPrefix(r.Path, "/") {
+	if !pathOK.MatchString(r.Path) {
 		return r, "", fmt.Errorf("%w: path", ErrBad)
 	}
 	base := filepath.Base(r.Path)
@@ -63,6 +64,44 @@ func (r Request) clean() (Request, string, error) {
 	}
 	dest := filepath.Join(dir, base)
 	return r, dest, nil
+}
+
+// RemoteSize asks the server how big the file is. Zero means unknown.
+func RemoteSize(ctx context.Context, user, host, path string) int64 {
+	out, err := exec.CommandContext(ctx, "ssh",
+		"-o", "BatchMode=yes",
+		"-o", "ConnectTimeout=20",
+		user+"@"+host,
+		"stat -c %s "+path,
+	).Output()
+	if err != nil {
+		return 0
+	}
+	n, err := strconvParse(strings.TrimSpace(string(out)))
+	if err != nil || n < 0 {
+		return 0
+	}
+	return n
+}
+
+func strconvParse(s string) (int64, error) {
+	var n int64
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			return 0, errors.New("not a number")
+		}
+		n = n*10 + int64(c-'0')
+	}
+	return n, nil
+}
+
+// Prepare checks the request and returns the scp URL plus the local destination.
+func Prepare(req Request) (rawURL, dest string, err error) {
+	clean, dest, err := req.clean()
+	if err != nil {
+		return "", "", err
+	}
+	return "scp://" + clean.User + "@" + clean.Host + clean.Path, dest, nil
 }
 
 // Copy downloads one remote file into Dir. It uses BatchMode so a missing key fails

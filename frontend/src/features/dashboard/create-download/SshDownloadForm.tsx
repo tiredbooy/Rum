@@ -17,8 +17,8 @@ export function SshDownloadForm() {
   const copy = async () => {
     setBusy(true);
     try {
-      const res = await copyScp({ user: user.trim(), host: host.trim(), path: path.trim() });
-      toast.success(res.path);
+      await copyScp({ user: user.trim(), host: host.trim(), path: path.trim() });
+      toast.success("Copy started");
       setOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Copy failed");
