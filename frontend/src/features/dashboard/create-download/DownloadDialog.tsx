@@ -1,50 +1,108 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ResponsiveDialog } from "@/features/reusable/dialog/DialogShell";
 import { DownloadTabs } from "./DownloadDialogTabs";
 import { useDownloadRequestStore } from "@/stores/download-request-store";
 import { useCreateDownloads } from "@/_lib/services/queries/download.queries";
 import { useAddDialogStore } from "@/stores/add-dialog-store";
 import { withCleanMirrors } from "@/_lib/mirrors";
+import { plannedPlace } from "@/_lib/planned-place";
+import { useCategories } from "@/_lib/services/queries/categories.queries";
+import { useSettings } from "@/_lib/services/queries/settings.queries";
 
 export default function DownloadDialog() {
   const open = useAddDialogStore((s) => s.open);
   const setOpen = useAddDialogStore((s) => s.setOpen);
   const draft = useDownloadRequestStore((s) => s.draft);
+  const updateDraft = useDownloadRequestStore((s) => s.updateDraft);
   const resetDraft = useDownloadRequestStore((s) => s.resetDraft);
   const saveDownloads = useCreateDownloads();
+  const { data: categories } = useCategories();
+  const { data: settings } = useSettings();
+  const [review, setReview] = useState(false);
   // The Video tab has its own Download button.
   const isVideo = useAddDialogStore((s) => s.currentTab === "video");
 
-  // Clear the draft whenever the dialog closes so the next open starts fresh
-  // instead of re-showing the previous download's URLs/folder.
-  const handleOpenChange = (next: boolean) => {
-    setOpen(next);
-    if (!next) resetDraft();
-  };
+  const urls = (draft.urls ?? []).map((u) => u.trim()).filter(Boolean);
+  const place = plannedPlace({
+    url: urls[0] ?? "",
+    filename: draft.filename,
+    destPath: draft.dest_path,
+    outDir: settings?.out_dir,
+    rules: categories?.rules,
+    categoriesOn: categories?.enabled,
+  });
 
-  const handleSaveDownloads = () => {
-    if (draft?.urls?.length) saveDownloads.mutateAsync(withCleanMirrors(draft));
+  const close = () => {
+    setReview(false);
     setOpen(false);
     resetDraft();
+  };
+
+  const start = () => {
+    if (urls.length) void saveDownloads.mutateAsync(withCleanMirrors(draft));
+    close();
   };
 
   return (
     <ResponsiveDialog
       open={open}
-      onOpenChange={handleOpenChange}
-      title="Add Downloads"
+      onOpenChange={(next) => {
+        if (!next) close();
+        else setOpen(true);
+      }}
+      title={review ? "Start download" : "Add Downloads"}
       size="2xl"
-      description="Choose a method to add downloads."
+      description={review ? "Check the name and folder." : "Choose a method to add downloads."}
       footer={
-        <div className="flex gap-2 justify-end w-full">
-          <Button variant="outline" onClick={() => handleOpenChange(false)}>
-            Cancel
-          </Button>
-          {!isVideo && <Button onClick={handleSaveDownloads}>Save</Button>}
+        <div className="flex w-full justify-end gap-2">
+          {review ? (
+            <>
+              <Button variant="outline" onClick={() => setReview(false)}>
+                Back
+              </Button>
+              <Button onClick={start} disabled={!urls.length || saveDownloads.isPending}>
+                Start
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={close}>
+                Cancel
+              </Button>
+              {!isVideo && (
+                <Button onClick={() => urls.length && setReview(true)} disabled={!urls.length}>
+                  Review
+                </Button>
+              )}
+            </>
+          )}
         </div>
       }
     >
-      <DownloadTabs />
+      {review ? (
+        <div className="space-y-4">
+          <p className="text-sm font-medium">{place.name}</p>
+          {urls.length > 1 && (
+            <p className="text-sm text-muted-foreground">{urls.length} links</p>
+          )}
+          <p className="text-sm text-muted-foreground">Size when the server answers</p>
+          <div className="space-y-2">
+            <Label htmlFor="review-folder">Folder</Label>
+            <Input
+              id="review-folder"
+              value={draft.dest_path ?? ""}
+              placeholder={place.folder}
+              onChange={(e) => updateDraft({ dest_path: e.target.value })}
+              className="text-base"
+            />
+          </div>
+        </div>
+      ) : (
+        <DownloadTabs />
+      )}
     </ResponsiveDialog>
   );
 }
