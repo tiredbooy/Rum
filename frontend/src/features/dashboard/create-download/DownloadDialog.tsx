@@ -8,6 +8,7 @@ import { useDownloadRequestStore } from "@/stores/download-request-store";
 import { useCreateDownloads } from "@/_lib/services/queries/download.queries";
 import { useAddDialogStore } from "@/stores/add-dialog-store";
 import { withCleanMirrors } from "@/_lib/mirrors";
+import type { Download } from "@/_lib/types/download-types";
 import { plannedPlace } from "@/_lib/planned-place";
 import { useCategories } from "@/_lib/services/queries/categories.queries";
 import { useSettings } from "@/_lib/services/queries/settings.queries";
@@ -112,7 +113,7 @@ export default function DownloadDialog() {
             <p className="text-sm text-muted-foreground">{urls.length} links</p>
           )}
           <p className="text-sm text-muted-foreground">Size when the server answers</p>
-          {(existing ?? []).some(
+          {((existing ?? []) as Download[]).some(
             (j) => j.status === "completed" && j.filename && j.filename === place.name,
           ) && <p className="text-sm">A finished file has this name.</p>}
           {duplicate && (

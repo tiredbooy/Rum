@@ -41,7 +41,7 @@ export const downloadKeys = {
 };
 
 export function useDownloads(status?: Parameters<typeof getDownloads>[0]) {
-  return useQuery({
+  return useQuery<Download[]>({
     queryKey: downloadKeys.list(status),
     queryFn: () => getDownloads(status),
     refetchInterval: 5000,
