@@ -398,6 +398,12 @@
 
 /* Native color-input swatch: strip the default chrome so our styled wrapper
    reads as a single premium control across browsers. */
+/* Off-screen settings cards skip layout/paint until they scroll near view. */
+.rum-settings-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 18rem;
+}
+
 input[type="color"].rum-swatch {
   -webkit-appearance: none;
   -moz-appearance: none;

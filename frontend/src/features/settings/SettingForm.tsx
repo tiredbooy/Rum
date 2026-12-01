@@ -21,53 +21,56 @@ import { UpdateSettings } from "./UpdateSettings";
 import { YtdlpSettings } from "./YtdlpSettings";
 
 import { BrowserExtensionSettings } from "./BrowserExtensionSettings";
+import { SettingsSection } from "./SettingsSection";
 
 export function SettingsForm() {
   return (
     <div className="space-y-6">
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {/* General: confirm-on-exit / silent / theme / save location */}
-        <GeneralSettings />
-
-        {/* Downloads: speed limit / parallel / connections / retries / conflict */}
-        <DownloadSettings />
-
-        {/* Post-download actions + proxy */}
-        <PostDownloadSettings />
-
-        {/* Integrity & reliability */}
-        <IntegritySettings />
-
-        {/* Appearance: accent / density / reduced-motion / sound */}
-        <AppearanceSettings />
-
-        {/* Storage: temp dir + keep-partial-on-failure */}
-        <StorageSettings />
-
-        {/* Video downloads: yt-dlp status, install/update, custom path */}
-        <YtdlpSettings />
+        <SettingsSection eager>
+          <GeneralSettings />
+        </SettingsSection>
+        <SettingsSection eager>
+          <DownloadSettings />
+        </SettingsSection>
+        <SettingsSection eager>
+          <PostDownloadSettings />
+        </SettingsSection>
+        <SettingsSection>
+          <IntegritySettings />
+        </SettingsSection>
+        <SettingsSection>
+          <AppearanceSettings />
+        </SettingsSection>
+        <SettingsSection>
+          <StorageSettings />
+        </SettingsSection>
+        <SettingsSection>
+          <YtdlpSettings />
+        </SettingsSection>
       </div>
 
-      {/* Bandwidth schedule + scheduled-start (PUT /settings/schedule) */}
-      <ScheduleEditor />
-
-      {/* Night plan (PUT /settings/night-plan) */}
-      <NightPlanEditor />
-
-      {/* Category auto-organize (PUT /settings/categories) */}
-      <CategoryManager />
-
-      {/* Desktop preferences (PATCH /settings) */}
-      <DesktopSettings />
-
-      {/* Update check (GET|POST /update) */}
-      <UpdateSettings />
-
-      {/* Download list export/import + diagnostics */}
-      <BackupSettings />
-
-      {/* Browser-extension pairing token (GET/POST /extension/token) */}
-      <BrowserExtensionSettings />
+      <SettingsSection>
+        <ScheduleEditor />
+      </SettingsSection>
+      <SettingsSection>
+        <NightPlanEditor />
+      </SettingsSection>
+      <SettingsSection>
+        <CategoryManager />
+      </SettingsSection>
+      <SettingsSection>
+        <DesktopSettings />
+      </SettingsSection>
+      <SettingsSection>
+        <UpdateSettings />
+      </SettingsSection>
+      <SettingsSection>
+        <BackupSettings />
+      </SettingsSection>
+      <SettingsSection>
+        <BrowserExtensionSettings />
+      </SettingsSection>
     </div>
   );
 }

@@ -9,38 +9,40 @@ import { RetryAllButton } from "@/features/dashboard/list-view/RetryAllButton";
 import { FinishCountdownDialog } from "./FinishCountdownDialog";
 import { UpdateNotice } from "./UpdateNotice";
 
-export default function Layout() {
+/** Banners sit in their own tree so progress ticks do not re-paint the page. */
+function ShellNotices() {
   const { kind, failed } = useNetworkBanner();
   const back = kind === "back";
+  return (
+    <>
+      <ConnectionBanner
+        online={kind === "none"}
+        resetKey={kind}
+        tone={back ? "success" : "warning"}
+        message={bannerMessage(kind, failed)}
+        action={kind === "offline" || back ? <RetryAllButton /> : undefined}
+      />
+      <UpdateNotice />
+      <DiskFullAlert />
+    </>
+  );
+}
 
+export default function Layout() {
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex h-screen w-screen overflow-hidden text-foreground">
+      <div className="flex h-dvh w-full min-h-0 overflow-hidden text-foreground">
         <AppSidebar />
 
-        {/* Main panel */}
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <header className="flex h-16 items-center gap-3 border-b border-border bg-sidebar px-4">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border bg-sidebar px-4">
             <SidebarTrigger className="-ml-1" />
             <h2 className="text-lg font-semibold">Rum</h2>
           </header>
 
-          {/* Banner: engine down, internet offline, or briefly back online. */}
-          <ConnectionBanner
-            online={kind === "none"}
-            resetKey={kind}
-            tone={back ? "success" : "warning"}
-            message={bannerMessage(kind, failed)}
-            action={kind === "offline" || back ? <RetryAllButton /> : undefined}
-          />
+          <ShellNotices />
 
-          {/* A newer Rum release exists (never auto-installs). */}
-          <UpdateNotice />
-
-          {/* Downloads stopped by a full disk (resume by themselves). */}
-          <DiskFullAlert />
-
-          <main className="flex-1 overflow-y-auto p-6">
+          <main className="min-h-0 flex-1 overflow-y-scroll overscroll-y-contain p-6">
             <Outlet />
           </main>
         </div>
