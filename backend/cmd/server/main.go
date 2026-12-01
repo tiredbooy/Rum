@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -349,6 +350,16 @@ func Serve() {
 	// backend/internal — the manager is only reachable from inside cmd/server.
 	if mgr != nil {
 		download.StartMemoryController(rootCtx, mgr.ActiveCount, 30*time.Second)
+		download.StartLinkWatch(rootCtx, filepath.Join(filesystem.DataDir(), "watch"), func(urls []string) error {
+			jobs, err := mgr.CreateJobsFromURLs(urls)
+			for _, job := range jobs {
+				if job.GetStatus() == download.StatusError {
+					continue
+				}
+				go mgr.StartJob(context.Background(), job.ID)
+			}
+			return err
+		})
 	}
 
 	go func() {
