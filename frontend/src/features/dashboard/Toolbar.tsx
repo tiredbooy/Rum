@@ -11,6 +11,7 @@ import StatsCards from "./StatsCards";
 import AggregateEtaBanner from "./AggregateEtaBanner";
 import { TonightLine } from "./TonightLine";
 import { TodayTotal } from "./TodayTotal";
+import { ExportQueueButton } from "./ExportQueueButton";
 import { RetryAllButton } from "./list-view/RetryAllButton";
 
 interface Stats {
@@ -60,6 +61,7 @@ export function DashboardToolbar({
             <Plus className="w-4 h-4" />
             Add Download
           </Button>
+          <ExportQueueButton />
 
           <Separator orientation="vertical" className="h-6" />
 
