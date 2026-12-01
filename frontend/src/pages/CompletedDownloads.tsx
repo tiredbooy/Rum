@@ -5,5 +5,5 @@ interface Props {
 }
 
 export default function CompletedDownloads({}: Props) {
-  return <DownloadStatusPage status="completed" title="Completed Downloads" />;
+  return <DownloadStatusPage status="completed" title="Completed Downloads" search />;
 }

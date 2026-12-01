@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { filterAndSort, listViewState } from "../list-view/list-view";
 import { NoResults } from "../list-view/NoResults";
 import { useListView } from "../list-view/useListView";
+import { ListControls } from "../list-view/ListControls";
 import { DownloadList } from "./DownloadList";
 import type {
   Download,
@@ -20,11 +21,15 @@ import { useUndoableDelete } from "@/_lib/services/queries/undo-delete.queries";
 interface DownloadStatusPageProps {
   status: Download["status"] | "all";
   title?: string;
+  /** Show the search box. A query searches every list, not only this page. */
+  search?: boolean;
 }
 
-export function DownloadStatusPage({ status, title }: DownloadStatusPageProps) {
+export function DownloadStatusPage({ status, title, search }: DownloadStatusPageProps) {
+  const query = useListView((s) => s.query);
+  const searching = query.trim() !== "";
   const { data: downloads, isLoading, isError, error, refetch } =
-    useDownloads(status);
+    useDownloads(searching ? "all" : status);
   const startDownload = useStartDownload();
   const pauseDownload = usePauseDownload();
   const resumeDownload = useResumeDownload();
@@ -32,7 +37,6 @@ export function DownloadStatusPage({ status, title }: DownloadStatusPageProps) {
   const retryDownload = useRetryDownload();
   const setPriority = useSetDownloadPriority();
 
-  const query = useListView((s) => s.query);
   const tab = useListView((s) => s.tab);
   const sort = useListView((s) => s.sort);
   const night = useListView((s) => s.night);
@@ -83,6 +87,10 @@ export function DownloadStatusPage({ status, title }: DownloadStatusPageProps) {
   return (
     <div className="space-y-4 p-4">
       <h1 className="text-xl font-bold">{displayTitle}</h1>
+      {search && <ListControls />}
+      {searching && status !== "all" && (
+        <p className="text-sm text-muted-foreground">Every list</p>
+      )}
       {noResults ? (
         <NoResults />
       ) : (

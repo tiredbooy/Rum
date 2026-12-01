@@ -5,5 +5,5 @@ interface Props {
 }
 
 export default function FailedDownloads({}: Props) {
-  return <DownloadStatusPage status="error" title="Failed Downloads" />;
+  return <DownloadStatusPage status="error" title="Failed Downloads" search />;
 }

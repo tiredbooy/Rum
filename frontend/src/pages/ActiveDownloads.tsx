@@ -6,6 +6,6 @@ interface Props {
 
 export default function ActiveDownloads ({  }: Props) {
   return (
-    <DownloadStatusPage status="running" title="Active Downloads" />
+    <DownloadStatusPage status="running" title="Active Downloads" search />
   );
 };
