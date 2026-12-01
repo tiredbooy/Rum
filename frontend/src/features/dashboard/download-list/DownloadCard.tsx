@@ -275,7 +275,7 @@ function DownloadCardImpl({
       </div>
 
       {/* Action buttons – top right, visible on hover */}
-      <div className="absolute top-3 right-3 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="absolute end-3 top-3 flex items-center gap-1">
         {/* Overflow menu: priority + copy link / open folder */}
         <CardActionsMenu download={download} onSetPriority={onSetPriority} />
 

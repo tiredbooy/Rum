@@ -84,53 +84,48 @@ export function BulkDownloadForm() {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="bulk-output" className="text-sm font-medium">
-          Save to folder{" "}
-          <span className="text-muted-foreground">(optional)</span>
-        </Label>
-        <Input
-          id="bulk-output"
-          placeholder="downloads/videos"
-          value={outputFolder}
-          onChange={(e) => updateDraft({ dest_path: e.target.value })}
-          className="bg-background text-foreground"
-        />
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor="bulk-urls">Links</Label>
+        <Button type="button" variant="outline" className="min-h-11" onClick={handlePaste}>
+          <Clipboard className="h-4 w-4" />
+          Paste
+        </Button>
       </div>
-
-      <NightToggle id="bulk-night" />
-
+      <Textarea
+        id="bulk-urls"
+        placeholder={"https://example.com/file1.zip\nhttps://example.com/file2.mp4"}
+        value={rawText}
+        onChange={(e) => setRawText(e.target.value)}
+        className="min-h-28 resize-y break-all text-base"
+        rows={5}
+      />
+      <p className="text-sm text-muted-foreground">{selectedCount} selected</p>
+      {rawText.trim() !== "" && totalUrls === 0 && (
+        <p className="text-sm text-destructive">No valid links. One per line.</p>
+      )}
       {totalUrls > 0 && (
-        <div className="space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <p className="text-sm text-muted-foreground">
-              {selectedCount} of {totalUrls} URL{totalUrls !== 1 && "s"}{" "}
-              selected
-            </p>
-            <div className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={selectAll}>
-                <CheckSquare className="h-4 w-4 mr-1" /> Select all
-              </Button>
-              <Button variant="ghost" size="sm" onClick={deselectAll}>
-                <Square className="h-4 w-4 mr-1" /> Deselect all
-              </Button>
-            </div>
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <Button variant="ghost" className="min-h-11" onClick={selectAll}>
+              <CheckSquare className="h-4 w-4" /> All
+            </Button>
+            <Button variant="ghost" className="min-h-11" onClick={deselectAll}>
+              <Square className="h-4 w-4" /> None
+            </Button>
           </div>
-
-          <div className="max-h-48 overflow-y-auto overflow-x-hidden rounded-md border border-border divide-y divide-border">
+          <div className="max-h-64 overflow-y-auto overscroll-contain rounded-md border border-border">
             {lines
               .filter((line) => line.url)
               .map((line) => (
                 <label
                   key={line.index}
-                  className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 cursor-pointer transition-colors min-w-0"
+                  className="flex min-h-11 items-center gap-3 border-b border-border px-3 last:border-b-0"
                 >
                   <Checkbox
                     checked={line.selected}
                     onCheckedChange={() => toggleLine(line.index)}
-                    className="shrink-0"
                   />
-                  <span className="text-sm truncate text-foreground min-w-0">
+                  <span className="min-w-0 truncate text-sm" dir="ltr">
                     {line.url}
                   </span>
                 </label>
@@ -138,38 +133,17 @@ export function BulkDownloadForm() {
           </div>
         </div>
       )}
-
-      {rawText && totalUrls === 0 && (
-        <p className="text-sm text-destructive font-medium">
-          No valid URLs found. Enter one URL per line.
-        </p>
-      )}
-
       <div className="space-y-2">
-        <Label htmlFor="bulk-urls" className="text-sm font-medium">
-          Edit raw URLs{" "}
-          <span className="text-muted-foreground">(one per line)</span>
-        </Label>
-        <div className="flex flex-col gap-2">
-          <Textarea
-            id="bulk-urls"
-            placeholder="https://example.com/file1.zip\nhttps://example.com/file2.mp4"
-            value={rawText}
-            onChange={(e) => setRawText(e.target.value)}
-            className="min-h-[100px] bg-background text-foreground resize-y break-all max-w-full"
-            rows={totalUrls > 0 ? 3 : 5}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handlePaste}
-            className="self-start sm:self-end gap-2"
-          >
-            <Clipboard className="h-4 w-4" />
-            <span>Paste from clipboard</span>
-          </Button>
-        </div>
+        <Label htmlFor="bulk-output">Folder</Label>
+        <Input
+          id="bulk-output"
+          placeholder="downloads/videos"
+          value={outputFolder}
+          onChange={(e) => updateDraft({ dest_path: e.target.value })}
+          className="text-base"
+        />
       </div>
+      <NightToggle id="bulk-night" />
     </div>
   );
 }
