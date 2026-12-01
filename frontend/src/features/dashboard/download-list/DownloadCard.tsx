@@ -27,6 +27,7 @@ import { NightBadge } from "./NightBadge";
 import { MirrorBadge } from "@/features/dashboard/mirrors/MirrorBadge";
 import { CardActionsMenu } from "./CardActionsMenu";
 import { DownloadErrorNote } from "./DownloadErrorNote";
+import { useRepairDownload } from "@/_lib/services/queries/download.queries";
 import { DiskFullNotice } from "./DiskFullNotice";
 import { OpenActions } from "./OpenActions";
 import { isDiskFull } from "@/_lib/disk-full";
@@ -130,6 +131,10 @@ function DownloadCardImpl({
 
   // Live speed history for the sparkline (only while actively downloading).
   const speedSamples = useSpeedHistory(speed, status === "running");
+  const repair = useRepairDownload();
+  const partial =
+    (download.downloaded ?? 0) > 0 &&
+    (download.total_size ?? 0) > (download.downloaded ?? 0);
 
   // Backend may emit bogus progress (negative, or >100 when total size is
   // unknown / -1). Clamp to [0, 100] so the bar never overflows or goes blank.
@@ -270,6 +275,11 @@ function DownloadCardImpl({
               code={download.error_code}
               error={error}
               onRetry={onRetry ? () => onRetry(download.id) : undefined}
+              onFix={
+                partial
+                  ? () => repair.mutate({ id: download.id })
+                  : undefined
+              }
             />
         )}
       </div>

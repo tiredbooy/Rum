@@ -17,6 +17,15 @@ describe("DownloadErrorNote", () => {
     );
     expect(html).toContain("Connection lost.");
     expect(html).toContain("Retry");
+    const fixed = renderToStaticMarkup(
+      createElement(DownloadErrorNote, {
+        code: "unknown",
+        error: "seg",
+        onFix: () => {},
+      }),
+    );
+    expect(fixed).toContain("A segment failed.");
+    expect(fixed).toContain("Fix");
     expect(html).toContain('title="dial tcp 1.2.3.4:443: i/o timeout"');
   });
 

@@ -7,21 +7,30 @@ interface DownloadErrorNoteProps {
   /** Raw error text, kept for bug reports. */
   error: string;
   onRetry?: () => void;
+  /** Re-fetch only the bad part of a partial file. */
+  onFix?: () => void;
 }
 
-/** One sentence and one Retry button on a failed row. */
-export function DownloadErrorNote({ code, error, onRetry }: DownloadErrorNoteProps) {
+/** One sentence and one action on a failed row. */
+export function DownloadErrorNote({ code, error, onRetry, onFix }: DownloadErrorNoteProps) {
   const { message } = describeDownloadError(code);
+  const text = onFix ? "A segment failed." : message;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <p className="text-sm text-destructive" title={error}>
-        {message}
+        {text}
       </p>
-      {onRetry && (
-        <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={onRetry}>
-          Retry
+      {onFix ? (
+        <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={onFix}>
+          Fix
         </Button>
+      ) : (
+        onRetry && (
+          <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={onRetry}>
+            Retry
+          </Button>
+        )
       )}
     </div>
   );
