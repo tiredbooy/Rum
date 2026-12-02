@@ -5,7 +5,15 @@ Rum comes in two flavours — pick the one you want:
 - **Rum (Desktop app)** — a normal window with buttons, like any other app. Most people want this.
 - **Rum CLI** — the terminal version you run by typing commands. For people who like the keyboard.
 
-There are two ways to get Rum. **Most people should use Path 1.**
+## One command
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/tiredbooy/Rum/master/install.sh | sh
+```
+
+This detects the system, installs WebKit on Linux, and installs the window and the `rum` command into `~/.local/bin`. `sh install.sh --cli` installs only the terminal command. `sh install.sh --from-source` builds from a checkout.
+
+There are two ways to get Rum by hand. **Most people should use Path 1.**
 
 1. **Download a prebuilt installer** (easiest — nothing to build). ⬇️
 2. **Build it from source** (for the CLI, or if no prebuilt file fits your system).

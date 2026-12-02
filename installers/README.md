@@ -71,8 +71,15 @@ Node ≥ **18**. Wails CLI version comes from the root `go.mod` (fallback
 ## Go toolchain, mirrors and shared helpers
 
 All six installers share `installers/lib/rum-go.sh` / `rum-go.ps1`, so they must
-be run from a full checkout (they already build from the source tree; there is no
-`curl | bash` form).
+be run from a full checkout (they build from the source tree). The one-line
+install is the repo-root [`install.sh`](../install.sh):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/tiredbooy/Rum/master/install.sh | sh
+```
+
+That downloads a published release. `sh install.sh --from-source` calls these
+scripts.
 
 1. **Local Go first.** `go` on `PATH`, then `/usr/local/go`, `/usr/lib/go`,
    `~/go`, `~/.local/go`, `~/sdk/go*`, Homebrew, snap, scoop/choco, Program Files.
