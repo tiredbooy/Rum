@@ -11,7 +11,7 @@ Rum comes in two flavours — pick the one you want:
 curl -fsSL https://raw.githubusercontent.com/tiredbooy/Rum/master/install.sh | sh
 ```
 
-This detects the system, installs WebKit on Linux, and installs the window and the `rum` command into `~/.local/bin`. `sh install.sh --cli` installs only the terminal command. `sh install.sh --from-source` builds from a checkout.
+This detects the system, installs WebKit on Linux only when it is missing, and installs the window and the `rum` command into `~/.local/bin`. Run the same command again to resume. Finished steps stay in `~/.local/state/rum/curl-install`. `sh install.sh --cli` installs only the terminal command. `sh install.sh --from-source` builds from a checkout.
 
 There are two ways to get Rum by hand. **Most people should use Path 1.**
 

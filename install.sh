@@ -1,6 +1,9 @@
 #!/bin/sh
 # Install Rum.
 # curl -fsSL https://raw.githubusercontent.com/tiredbooy/Rum/master/install.sh | sh
+#
+# Finished steps are remembered. Run the same command again to resume.
+# Progress: ${XDG_STATE_HOME:-~/.local/state}/rum/curl-install
 set -eu
 
 repo="${RUM_REPO:-tiredbooy/Rum}"
@@ -21,6 +24,7 @@ while [ $# -gt 0 ]; do
     -h|--help)
       echo "Usage: install.sh [--from-source] [--prefix DIR] [--version TAG] [--cli] [--desktop]"
       echo "With no mode flag, installs the window and the rum command."
+      echo "Finished steps are kept. Run the same command to resume."
       exit 0
       ;;
     *) echo "unknown argument: $1" >&2; exit 1 ;;
@@ -33,24 +37,26 @@ if [ "$chose" -eq 0 ]; then
   want_desktop=1
 fi
 
+state_root="${XDG_STATE_HOME:-$HOME/.local/state}/rum/curl-install"
+mkdir -p "$state_root/ok" "$state_root/cache"
+
 say() { printf '%s\n' "$*"; }
-die() { printf 'rum install: %s\n' "$*" >&2; exit 1; }
+
+stamp() {
+  printf '%s  %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$state_root/log"
+  say "state  $*"
+}
+
+die() {
+  printf '%s\n' "$*" > "$state_root/last-error"
+  printf 'rum install: %s\n' "$*" >&2
+  printf 'rum install: saved progress in %s\n' "$state_root" >&2
+  printf 'rum install: run the same command to resume\n' >&2
+  exit 1
+}
 
 need() {
   command -v "$1" >/dev/null 2>&1 || die "missing $1. $2"
-}
-
-retry() {
-  n=0
-  while [ "$n" -lt 3 ]; do
-    if "$@"; then
-      return 0
-    fi
-    n=$((n + 1))
-    say "retry $n: $*"
-    sleep 2
-  done
-  return 1
 }
 
 os_name() {
@@ -80,15 +86,30 @@ auth() {
   fi
 }
 
+# Download to $2, continuing a partial file. A finished file is left as it is.
 fetch() {
   url="$1"
   out="$2"
-  header=$(auth || true)
-  if [ -n "$header" ]; then
-    retry curl -fsSL --retry 5 --retry-delay 2 --retry-connrefused -H "$header" -o "$out" "$url"
-  else
-    retry curl -fsSL --retry 5 --retry-delay 2 --retry-connrefused -o "$out" "$url"
+  if [ -s "$out" ]; then
+    return 0
   fi
+  part="$out.partial"
+  header=$(auth || true)
+  n=0
+  ok=0
+  while [ "$n" -lt 3 ]; do
+    if [ -n "$header" ]; then
+      curl -fL --retry 5 --retry-delay 2 --retry-connrefused -C - -H "$header" -o "$part" "$url" && ok=1
+    else
+      curl -fL --retry 5 --retry-delay 2 --retry-connrefused -C - -o "$part" "$url" && ok=1
+    fi
+    [ "$ok" -eq 1 ] && break
+    n=$((n + 1))
+    stamp "retry    $n $(basename "$out")"
+    sleep 2
+  done
+  [ "$ok" -eq 1 ] || return 1
+  mv "$part" "$out"
 }
 
 as_root() {
@@ -97,30 +118,85 @@ as_root() {
   elif command -v sudo >/dev/null 2>&1; then
     sudo "$@"
   else
-    die "need sudo to install WebKit. Run as a user with sudo, or install libgtk-3-0 and libwebkit2gtk-4.1-0 yourself."
+    return 1
   fi
 }
 
+deb_installed() {
+  dpkg-query -W -f '${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
+}
+
+rpm_installed() {
+  rpm -q "$1" >/dev/null 2>&1
+}
+
+pac_installed() {
+  pacman -Q "$1" >/dev/null 2>&1
+}
+
+# Install only what is missing. Never refresh mirrors or reinstall a package
+# that is already on the machine. Stdin is closed so a prompt cannot block.
 linux_packages() {
   if command -v apt-get >/dev/null 2>&1; then
-    say "installing WebKit and GTK"
-    as_root apt-get update
-    as_root apt-get install -y libgtk-3-0t64 libwebkit2gtk-4.1-0 libsoup-3.0-0 ca-certificates curl \
-      || as_root apt-get install -y libgtk-3-0 libwebkit2gtk-4.1-0 ca-certificates curl
-    as_root apt-get install -y libfuse2t64 \
-      || as_root apt-get install -y libfuse2 \
-      || say "AppImage may need FUSE (libfuse2)."
+    gtk=0
+    webkit=0
+    base=0
+    if deb_installed libgtk-3-0t64 || deb_installed libgtk-3-0; then
+      gtk=1
+    fi
+    if deb_installed libwebkit2gtk-4.1-0; then
+      webkit=1
+    fi
+    if deb_installed ca-certificates && deb_installed curl; then
+      base=1
+    fi
+    if [ "$gtk" -eq 1 ] && [ "$webkit" -eq 1 ] && [ "$base" -eq 1 ]; then
+      stamp "packages  kept"
+      return 0
+    fi
+    stamp "packages  installing"
+    as_root apt-get update < /dev/null || die "apt-get update failed"
+    as_root apt-get install -y libgtk-3-0t64 libwebkit2gtk-4.1-0 libsoup-3.0-0 ca-certificates curl < /dev/null \
+      || as_root apt-get install -y libgtk-3-0 libwebkit2gtk-4.1-0 ca-certificates curl < /dev/null \
+      || die "could not install WebKit"
+    as_root apt-get install -y libfuse2t64 < /dev/null \
+      || as_root apt-get install -y libfuse2 < /dev/null \
+      || stamp "packages  fuse missing"
+    stamp "packages  installed"
     return 0
   fi
   if command -v dnf >/dev/null 2>&1; then
-    as_root dnf install -y gtk3 webkit2gtk4.1 fuse ca-certificates curl || die "dnf could not install WebKit"
+    missing=""
+    for pkg in gtk3 webkit2gtk4.1 fuse ca-certificates curl; do
+      rpm_installed "$pkg" || missing="$missing $pkg"
+    done
+    if [ -z "$missing" ]; then
+      stamp "packages  kept"
+      return 0
+    fi
+    stamp "packages  installing$missing"
+    as_root dnf install -y $missing < /dev/null || die "dnf could not install WebKit"
+    stamp "packages  installed"
     return 0
   fi
   if command -v pacman >/dev/null 2>&1; then
-    as_root pacman -Sy --noconfirm gtk3 webkit2gtk-4.1 fuse2 ca-certificates curl || die "pacman could not install WebKit"
+    missing=""
+    for pkg in gtk3 webkit2gtk-4.1 fuse2 ca-certificates curl; do
+      pac_installed "$pkg" || missing="$missing $pkg"
+    done
+    if [ -z "$missing" ]; then
+      stamp "packages  kept"
+      return 0
+    fi
+    stamp "packages  installing$missing"
+    # No -Sy: a dead mirror must not block packages that are already known.
+    as_root pacman -S --needed --noconfirm --disable-download-timeout $missing < /dev/null \
+      || die "pacman could not install:$missing"
+    stamp "packages  installed"
     return 0
   fi
-  say "could not detect a package manager. Install WebKitGTK 4.1 yourself, then re-run."
+  stamp "packages  no package manager"
+  say "Install WebKitGTK 4.1 yourself, then run this again."
 }
 
 path_hint() {
@@ -130,48 +206,84 @@ path_hint() {
   esac
 }
 
-install_file() {
-  src="$1"
-  dest="$2"
-  mkdir -p "$(dirname "$dest")"
-  cp "$src" "$dest"
-  chmod 755 "$dest"
-  say "installed $dest"
-}
-
-verify() {
+checksum_ok() {
   name="$1"
-  if [ ! -f "$work/SHA256SUMS" ]; then
-    say "no checksum file. $name was not verified."
-    return 0
+  line=""
+  if [ ! -s "$cache/SHA256SUMS" ] || [ ! -s "$cache/$name" ]; then
+    return 1
   fi
+  line=$(grep "  ${name}$" "$cache/SHA256SUMS" || true)
+  [ -n "$line" ] || return 1
   if command -v sha256sum >/dev/null 2>&1; then
-    (cd "$work" && grep "  ${name}$" SHA256SUMS | sha256sum -c -) || die "checksum did not match for $name"
+    printf '%s\n' "$line" | (cd "$cache" && sha256sum -c --status -)
   elif command -v shasum >/dev/null 2>&1; then
-    (cd "$work" && grep "  ${name}$" SHA256SUMS | shasum -a 256 -c -) || die "checksum did not match for $name"
+    printf '%s\n' "$line" | (cd "$cache" && shasum -a 256 -c - >/dev/null)
   else
-    say "no sha256 tool. $name was not verified."
+    return 0
   fi
 }
 
 grab() {
   name="$1"
   url="https://github.com/${repo}/releases/download/v${version}/${name}"
-  say "downloading $name"
-  fetch "$url" "$work/$name" || die "could not download $name"
-  verify "$name"
+  if checksum_ok "$name"; then
+    stamp "download  kept $name"
+    return 0
+  fi
+  rm -f "$cache/$name"
+  stamp "download  $name"
+  fetch "$url" "$cache/$name" || die "could not download $name"
+  if [ -s "$cache/SHA256SUMS" ]; then
+    checksum_ok "$name" || {
+      rm -f "$cache/$name" "$cache/$name.partial"
+      die "checksum did not match for $name"
+    }
+    stamp "checksum  ok $name"
+  else
+    stamp "checksum  none $name"
+  fi
 }
 
 resolve_version() {
   version="${version#v}"
   if [ "$version" != "latest" ]; then
+    printf '%s\n' "$version" > "$state_root/ok/version"
+    stamp "release   $version"
     return 0
   fi
-  meta="$work/release.json"
-  fetch "https://api.github.com/repos/${repo}/releases/latest" "$meta" || die "could not read the latest release"
-  tag=$(sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' "$meta" | head -1)
-  [ -n "$tag" ] || die "could not read the release version"
-  version="${tag#v}"
+  meta="$state_root/release.json"
+  rm -f "$meta" "$meta.partial"
+  if fetch "https://api.github.com/repos/${repo}/releases/latest" "$meta"; then
+    tag=$(sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' "$meta" | head -1)
+    if [ -n "$tag" ]; then
+      version="${tag#v}"
+      printf '%s\n' "$version" > "$state_root/ok/version"
+      stamp "release   $version"
+      return 0
+    fi
+  fi
+  rm -f "$meta"
+  if [ -s "$state_root/ok/version" ]; then
+    version=$(cat "$state_root/ok/version")
+    stamp "release   saved $version"
+    return 0
+  fi
+  die "could not read the latest release"
+}
+
+install_file() {
+  src="$1"
+  dest="$2"
+  label="$3"
+  mkdir -p "$(dirname "$dest")"
+  if [ -f "$dest" ] && cmp -s "$src" "$dest"; then
+    chmod 755 "$dest"
+    stamp "$label  kept $dest"
+    return 0
+  fi
+  cp "$src" "$dest"
+  chmod 755 "$dest"
+  stamp "$label  installed $dest"
 }
 
 install_cli() {
@@ -183,20 +295,14 @@ install_cli() {
     dest="$prefix/bin/rum"
   fi
   grab "$name"
-  install_file "$work/$name" "$dest"
+  install_file "$cache/$name" "$dest" "cli"
   path_hint
 }
 
-install_desktop() {
-  case "$os/$arch" in
-    linux/amd64)
-      name="Rum-${version}-x86_64.AppImage"
-      grab "$name"
-      install_file "$work/$name" "$prefix/bin/Rum"
-      path_hint
-      menu="$HOME/.local/share/applications"
-      mkdir -p "$menu"
-      cat > "$menu/rum.desktop" <<EOF
+write_menu() {
+  menu="$HOME/.local/share/applications"
+  mkdir -p "$menu"
+  cat > "$menu/rum.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Rum
@@ -206,40 +312,69 @@ Terminal=false
 Categories=Network;FileTransfer;
 StartupWMClass=Rum
 EOF
-      say "menu entry $menu/rum.desktop"
+  stamp "menu      $menu/rum.desktop"
+}
+
+install_desktop() {
+  case "$os/$arch" in
+    linux/amd64)
+      name="Rum-${version}-x86_64.AppImage"
+      grab "$name"
+      install_file "$cache/$name" "$prefix/bin/Rum" "window"
+      path_hint
+      write_menu
       ;;
     windows/amd64)
       name="Rum-Setup-${version}.exe"
       grab "$name"
-      install_file "$work/$name" "$prefix/Rum-Setup-${version}.exe"
+      install_file "$cache/$name" "$prefix/Rum-Setup-${version}.exe" "window"
       say "run $prefix/Rum-Setup-${version}.exe to add the window"
       ;;
     darwin/*)
       name="Rum-${version}-macOS-unsigned.dmg"
       grab "$name"
-      if [ -w /Applications ]; then
-        apps="/Applications"
+      if [ -d "/Applications/Rum.app" ] || [ -d "$HOME/Applications/Rum.app" ]; then
+        stamp "window    kept Rum.app"
       else
-        apps="$HOME/Applications"
+        if [ -w /Applications ]; then
+          apps="/Applications"
+        else
+          apps="$HOME/Applications"
+        fi
+        mkdir -p "$apps" "$cache/mnt"
+        hdiutil attach -nobrowse -mountpoint "$cache/mnt" "$cache/$name" >/dev/null
+        rm -rf "$apps/Rum.app"
+        cp -R "$cache/mnt/Rum.app" "$apps/Rum.app"
+        hdiutil detach "$cache/mnt" >/dev/null || true
+        rmdir "$cache/mnt" 2>/dev/null || true
+        if command -v xattr >/dev/null 2>&1; then
+          xattr -dr com.apple.quarantine "$apps/Rum.app" || true
+        fi
+        stamp "window    installed $apps/Rum.app"
       fi
-      mkdir -p "$apps" "$work/mnt"
-      hdiutil attach -nobrowse -mountpoint "$work/mnt" "$work/$name" >/dev/null
-      rm -rf "$apps/Rum.app"
-      cp -R "$work/mnt/Rum.app" "$apps/Rum.app"
-      hdiutil detach "$work/mnt" >/dev/null || true
-      if command -v xattr >/dev/null 2>&1; then
-        xattr -dr com.apple.quarantine "$apps/Rum.app" || true
-      fi
-      say "installed $apps/Rum.app"
       ;;
     *)
       if [ "$want_cli" -eq 1 ]; then
-        say "no window package for $os/$arch. The rum command is installed."
+        stamp "window    none for $os/$arch"
         return 0
       fi
       die "no window package for $os/$arch. Build it with: sh install.sh --from-source --desktop"
       ;;
   esac
+}
+
+load_sums() {
+  sums="https://github.com/${repo}/releases/download/v${version}/SHA256SUMS"
+  if [ -s "$cache/SHA256SUMS" ]; then
+    stamp "checksums kept"
+    return 0
+  fi
+  if fetch "$sums" "$cache/SHA256SUMS"; then
+    stamp "checksums downloaded"
+    return 0
+  fi
+  rm -f "$cache/SHA256SUMS" "$cache/SHA256SUMS.partial"
+  stamp "checksums missing"
 }
 
 checkout() {
@@ -249,9 +384,14 @@ checkout() {
     return 0
   fi
   need git "install git to build from source"
-  dir=$(mktemp -d)
-  say "cloning $repo"
-  git clone --depth 1 "https://github.com/${repo}.git" "$dir/Rum" || die "could not clone $repo"
+  dir="$state_root/src"
+  if [ ! -f "$dir/Rum/installers/gui/install-linux.sh" ]; then
+    mkdir -p "$dir"
+    stamp "source    cloning"
+    git clone --depth 1 "https://github.com/${repo}.git" "$dir/Rum" || die "could not clone $repo"
+  else
+    stamp "source    kept checkout"
+  fi
   printf '%s\n' "$dir/Rum"
 }
 
@@ -275,12 +415,19 @@ build_source() {
   fi
 }
 
+if [ -s "$state_root/last-error" ]; then
+  say "state  last     $(cat "$state_root/last-error")"
+fi
+say "state  dir      $state_root"
+
 os=$(os_name)
 arch=$(arch_name)
-say "rum for $os/$arch"
+stamp "machine   $os/$arch"
 
 if [ "$from_source" -eq 1 ]; then
   build_source
+  rm -f "$state_root/last-error"
+  stamp "done      source"
   exit 0
 fi
 
@@ -289,12 +436,10 @@ if [ "$want_desktop" -eq 1 ] && [ "$os" = "linux" ] && [ "$arch" = "amd64" ]; th
   linux_packages
 fi
 
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT INT TERM
 resolve_version
-say "release $version"
-sums="https://github.com/${repo}/releases/download/v${version}/SHA256SUMS"
-fetch "$sums" "$work/SHA256SUMS" || say "no checksum file. Files will not be verified."
+cache="$state_root/cache/$version"
+mkdir -p "$cache"
+load_sums
 
 if [ "$want_cli" -eq 1 ]; then
   install_cli
@@ -302,3 +447,6 @@ fi
 if [ "$want_desktop" -eq 1 ]; then
   install_desktop
 fi
+
+rm -f "$state_root/last-error"
+stamp "done      $os/$arch"

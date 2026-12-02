@@ -77,7 +77,7 @@ TUI all share.
 curl -fsSL https://raw.githubusercontent.com/tiredbooy/Rum/master/install.sh | sh
 ```
 
-The script detects Linux, Windows, or macOS, installs WebKit on Linux, and puts Rum on this machine. `Rum` opens the window. `rum` is the terminal command. Both land in `~/.local/bin`. From a checkout, `sh install.sh --from-source` builds it. `sh install.sh --cli` installs only the terminal command.
+The script detects Linux, Windows, or macOS, installs WebKit on Linux only when it is missing, and puts Rum on this machine. `Rum` opens the window. `rum` is the terminal command. Both land in `~/.local/bin`. Run the same command again to resume. Finished steps stay in `~/.local/state/rum/curl-install`. From a checkout, `sh install.sh --from-source` builds it. `sh install.sh --cli` installs only the terminal command.
 
 The same files are on the
 [Releases page](https://github.com/tiredbooy/Rum/releases/latest):
