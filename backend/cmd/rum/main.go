@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/gen2brain/beeep"
+	"github.com/tiredbooy/Rum/backend/internal/pkg/api/handlers"
 	"github.com/tiredbooy/Rum/backend/internal/pkg/config"
 	"github.com/tiredbooy/Rum/backend/internal/pkg/download"
 	"github.com/tiredbooy/Rum/backend/internal/pkg/tui"
@@ -101,11 +102,11 @@ func applyNonInteractiveFlags(args []string) []string {
 }
 
 func printVersion(cfg *config.Config) {
-	fmt.Printf("%s v%s\n", cfg.AppName, cfg.Version)
+	fmt.Printf("%s v%s\n", cfg.AppName, handlers.AppVersion)
 }
 
 func printUsage(cfg *config.Config) {
-	fmt.Printf("%s v%s — a fast, parallel download manager\n\n", cfg.AppName, cfg.Version)
+	fmt.Printf("%s v%s — a fast, parallel download manager\n\n", cfg.AppName, handlers.AppVersion)
 	fmt.Println("Usage:")
 	fmt.Println("  rum get [flags] URL...")
 	fmt.Println("  rum get --url URL [--url URL ...] [flags]")

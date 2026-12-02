@@ -12,20 +12,20 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { NavLink, useLocation } from "react-router-dom";
-import pkg from "../../../package.json";
-import icon from "../../assets/tray-icon.png"
-
-const version = pkg.version;
+import { useUpdateStatus } from "@/_lib/services/queries/update.queries";
+import icon from "../../assets/rum-icon.png";
 
 export function AppSidebar() {
   const location = useLocation();
+  const update = useUpdateStatus();
+  const version = update.data?.current;
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       {/* ---- Branding ---- */}
       <SidebarHeader className="px-3 pt-4 pb-2 mb-2 border-b border-sidebar-border/40">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center text-sidebar-primary-foreground ">
-            <img src={icon} className="w-8 h-8 object-cover" />
+            <img src={icon} alt="" className="h-8 w-8 object-contain" />
           </div>
           <div className="flex flex-col group-data-[collapsible=icon]:hidden">
             <span className="text-lg font-bold tracking-tight text-sidebar-foreground">
@@ -119,7 +119,7 @@ export function AppSidebar() {
       {/* ---- Footer ---- */}
       <SidebarFooter className="px-3 py-2">
         <p className="text-[10px] text-sidebar-foreground/50">
-          v{version} · Rum
+          {version ? `v${version} · Rum` : "Rum"}
         </p>
       </SidebarFooter>
     </Sidebar>

@@ -281,9 +281,33 @@ install_file() {
     stamp "$label  kept $dest"
     return 0
   fi
+  if [ -f "$dest" ]; then
+    stamp "$label  replacing $dest"
+    rm -f "$dest.previous"
+    mv "$dest" "$dest.previous" 2>/dev/null || rm -f "$dest"
+  fi
   cp "$src" "$dest"
   chmod 755 "$dest"
+  rm -f "$dest.previous"
   stamp "$label  installed $dest"
+}
+
+note_existing() {
+  prev=""
+  if [ -s "$state_root/ok/installed-version" ]; then
+    prev=$(cat "$state_root/ok/installed-version")
+  fi
+  if [ -n "$prev" ] && [ "$prev" = "$version" ]; then
+    stamp "install   already $version"
+    return 0
+  fi
+  if [ -n "$prev" ]; then
+    stamp "install   $prev -> $version"
+    return 0
+  fi
+  if [ -e "$prefix/bin/rum" ] || [ -e "$prefix/bin/Rum" ] || [ -e "$prefix/bin/rum.exe" ]; then
+    stamp "install   replacing the copy already here"
+  fi
 }
 
 install_cli() {
@@ -308,11 +332,43 @@ Type=Application
 Name=Rum
 Comment=Fast download manager
 Exec=$prefix/bin/Rum %U
+Icon=rum
 Terminal=false
 Categories=Network;FileTransfer;
 StartupWMClass=Rum
 EOF
   stamp "menu      $menu/rum.desktop"
+}
+
+install_launcher_icon() {
+  src="$prefix/bin/Rum"
+  [ -x "$src" ] || return 0
+  icon_root="$HOME/.local/share/icons/hicolor"
+  icon_dir="$icon_root/512x512/apps"
+  mkdir -p "$icon_dir"
+  if [ ! -f "$icon_root/index.theme" ]; then
+    cat > "$icon_root/index.theme" <<'EOF'
+[Icon Theme]
+Name=Hicolor
+Comment=Fallback
+Directories=512x512/apps
+
+[512x512/apps]
+Size=512
+Type=Fixed
+EOF
+  fi
+  scratch=$(mktemp -d)
+  if (cd "$scratch" && "$src" --appimage-extract >/dev/null 2>&1) && [ -f "$scratch/squashfs-root/rum.png" ]; then
+    cp "$scratch/squashfs-root/rum.png" "$icon_dir/rum.png"
+    stamp "icon      $icon_dir/rum.png"
+  else
+    stamp "icon      missing"
+  fi
+  rm -rf "$scratch"
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t "$icon_root" >/dev/null 2>&1 || true
+  fi
 }
 
 install_desktop() {
@@ -322,6 +378,7 @@ install_desktop() {
       grab "$name"
       install_file "$cache/$name" "$prefix/bin/Rum" "window"
       path_hint
+      install_launcher_icon
       write_menu
       ;;
     windows/amd64)
@@ -440,6 +497,7 @@ resolve_version
 cache="$state_root/cache/$version"
 mkdir -p "$cache"
 load_sums
+note_existing
 
 if [ "$want_cli" -eq 1 ]; then
   install_cli
@@ -448,5 +506,6 @@ if [ "$want_desktop" -eq 1 ]; then
   install_desktop
 fi
 
+printf '%s\n' "$version" > "$state_root/ok/installed-version"
 rm -f "$state_root/last-error"
-stamp "done      $os/$arch"
+stamp "done      $version"
