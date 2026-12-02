@@ -231,6 +231,15 @@ jobs:
   publish:
     name: Publish release
     needs: [linux, windows, macos, cli, extension]
+    # macOS runners have been cancelled before the job starts. Linux, Windows,
+    # the CLI, and the extension are enough to publish. The .dmg is included
+    # when that job actually produces one.
+    if: >-
+      always() &&
+      needs.linux.result == 'success' &&
+      needs.windows.result == 'success' &&
+      needs.cli.result == 'success' &&
+      needs.extension.result == 'success'
     runs-on: ubuntu-22.04
     permissions:
       contents: write
